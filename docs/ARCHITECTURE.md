@@ -14,7 +14,7 @@
 ```mermaid
 flowchart LR
   subgraph Clients
-    APP[Expo app<br/>FR / Darja, RTL]
+    APP[Expo app<br/>French / Arabic, RTL]
     ADM[Admin web panel]
   end
   subgraph API[Express API]
@@ -101,7 +101,7 @@ Conventions: money is `NUMERIC(12,2)` DZD (never float); the business day is **A
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/v1/products?q=` | — | Fuzzy search in FR / AR / Darja / transliterated aliases (`batata`, `dhi`, `دحي`) via `pg_trgm` word similarity |
+| GET | `/v1/products?q=` | — | Fuzzy search over French and Arabic names plus spelling aliases (`oeufs`, `patate`, `بيض`) via `pg_trgm` word similarity |
 | GET | `/v1/prices?wilaya=&market=&ids=` | — | Resolved current prices with `basis` and `isStale`; `Cache-Control: max-age=300` |
 | GET | `/v1/prices/:id/history?wilaya=&market=&days=` | — | Daily median/P25/P75 series for charts |
 | POST | `/v1/prices/observations` | user | Crowd price ("I paid 160 DA for 2 kg"); guarded, rate-limited to 30/day |
@@ -173,8 +173,9 @@ Few Algerian retailers publish complete online catalogs, so plan for the mix bel
 
 ## 7. Localisation
 
-- `locale_code` is `fr | ar-dz`. Products carry `name_fr`, `name_ar` (MSA) and `name_darja` (`دحي`, `جاج`, `سميد`) plus Latin-script `aliases` (`dhi`, `djaj`, `smid`), because many users type Darja in Latin letters.
-- RTL is applied per screen (row direction + alignment) so the language toggle is instant. Prices use Western digits with a narrow no-break space (`1 250 DA` / `1 250 دج`). The parser accepts Arabic-Indic digits and both decimal styles.
+- Two languages: French and Modern Standard Arabic (`locale_code` is `fr | ar`). Products carry `name_fr`, `name_ar` and `aliases` for spelling variants (`oeufs`, `pommes de terre`, `تونة`).
+- RTL is applied per component (row direction + logical text alignment via the `Txt` component), so the language toggle is instant and behaves the same on native and web. Prices use Western digits with a narrow no-break space (`1 250 DA` / `1 250 د.ج`). The backend parser also accepts Arabic-Indic digits and both decimal styles.
+- One font, Cairo, covers both Latin and Arabic script.
 - Wilaya codes are data, not a hard-coded list of 58, because the administrative map has changed and can change again.
 
 ## 8. Operational notes

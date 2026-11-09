@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { usePrices } from '../data/prices';
 import { useApp, useHydrated } from '../store/app';
+import { ThemeRoot } from '../theme';
 import { Toast } from '../ui/Toast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -27,17 +28,19 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F5F5F0' }, animation: 'slide_from_right' }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="product/[id]" />
-        <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="report" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="add-items" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="routine" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="wilaya" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-      </Stack>
-      <Toast />
+      <ThemeRoot>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F5F5F0' }, animation: 'slide_from_right' }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="product/[id]" />
+          <Stack.Screen name="bills" />
+          <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
+          {['report', 'add-items', 'routine', 'wilaya', 'adjust', 'bill'].map((name) => (
+            <Stack.Screen key={name} name={name} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+          ))}
+        </Stack>
+        <Toast />
+      </ThemeRoot>
     </SafeAreaProvider>
   );
 }

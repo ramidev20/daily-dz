@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Polyline, Stop } from 'react-native-svg';
 import type { PricePoint } from '../data/types';
@@ -26,7 +26,7 @@ export function Sparkline({ data, width = 72, height = 28, color }: { data: Pric
 }
 
 /** Area chart that "draws" left → right on mount / data change. Charts stay LTR (time flows left to right). */
-export function AreaChart({ data, height = 160, color = '#047857', id = 'area' }: { data: PricePoint[]; height?: number; color?: string; id?: string }) {
+export function AreaChart({ data, height = 160, color, id = 'area' }: { data: PricePoint[]; height?: number; color: string; id?: string }) {
   const [w, setW] = useState(0);
   const reveal = useSharedValue(0);
   useEffect(() => {
@@ -73,6 +73,36 @@ export function GrowBar({ value, color, delay = 0 }: { value: number; color: str
   return (
     <View className="h-3 overflow-hidden rounded-full bg-sand-100">
       <MView style={[{ height: 12, borderRadius: 12, backgroundColor: color }, a]} />
+    </View>
+  );
+}
+
+function Bar({ value, color, delay, height }: { value: number; color: string; delay: number; height: number }) {
+  const v = useSharedValue(0);
+  useEffect(() => {
+    const t = setTimeout(() => { v.value = withTiming(value, { duration: 700, easing: Easing.out(Easing.cubic) }); }, delay);
+    return () => clearTimeout(t);
+  }, [value, delay, v]);
+  const a = useAnimatedStyle(() => ({ height: Math.max(4, v.value * height) }));
+  return <MView style={[{ width: '100%', borderRadius: 8, backgroundColor: color }, a]} />;
+}
+
+/** Vertical bars that grow from the baseline; `highlight` marks one bar (e.g. current month). Always LTR (time axis). */
+export function BarChart({ values, labels, color, muted = '#E9E7DF', highlight, height = 110, renderValue }: {
+  values: number[]; labels: string[]; color: string; muted?: string; highlight?: number; height?: number; renderValue?: (v: number) => string;
+}) {
+  const max = Math.max(1, ...values);
+  return (
+    <View style={{ flexDirection: 'row', direction: 'ltr', gap: 8, alignItems: 'flex-end' }}>
+      {values.map((v, i) => (
+        <View key={i} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+          {renderValue && v > 0 && <Text style={{ fontSize: 9, color: '#78746A', fontFamily: 'Cairo_600SemiBold' }} numberOfLines={1}>{renderValue(v)}</Text>}
+          <View style={{ height, width: '100%', justifyContent: 'flex-end' }}>
+            <Bar value={v / max} color={i === highlight ? color : v > 0 ? color + '99' : muted} delay={i * 70} height={height} />
+          </View>
+          <Text style={{ fontSize: 11, color: '#78746A', fontFamily: 'Cairo_600SemiBold' }}>{labels[i]}</Text>
+        </View>
+      ))}
     </View>
   );
 }

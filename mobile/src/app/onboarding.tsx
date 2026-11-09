@@ -9,15 +9,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../data/types';
 import { useT } from '../i18n';
 import { useApp } from '../store/app';
+import { useTheme } from '../theme';
 import { Button, Icon } from '../ui/kit';
 import { haptic, MView, PressScale, SPRING } from '../ui/motion';
 import { Segmented } from '../ui/Segmented';
 import { FONT, Txt } from '../ui/Txt';
 
 const SLIDES: { icon: IconName; accent: string; orbit: IconName[] }[] = [
-  { icon: 'tag-multiple', accent: '#6EE7B7', orbit: ['storefront-outline', 'cart-outline', 'trending-down'] },
+  { icon: 'tag-multiple', accent: '#FFFFFF', orbit: ['storefront-outline', 'cart-outline', 'trending-down'] },
   { icon: 'food-apple', accent: '#FCD34D', orbit: ['egg', 'fish', 'seed'] },
-  { icon: 'calendar-check', accent: '#93C5FD', orbit: ['dumbbell', 'water', 'run-fast'] },
+  { icon: 'calendar-check', accent: '#93C5FD', orbit: ['star-crescent', 'dumbbell', 'receipt'] },
 ];
 
 function Dot({ active }: { active: boolean }) {
@@ -36,10 +37,13 @@ function Hero({ i }: { i: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }] }));
   return (
     <View className="h-64 items-center justify-center">
-      <MView key={`h${i}`} entering={ZoomIn.springify().damping(11)} style={a}>
-        <View className="h-36 w-36 items-center justify-center rounded-[44px] bg-white/10" style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}>
-          <Icon name={slide.icon} size={72} color={slide.accent} />
-        </View>
+      {/* Entrance and float live on separate views: a layout animation owns `transform` on its own view. */}
+      <MView key={`h${i}`} entering={ZoomIn.springify().damping(11)}>
+        <MView style={a}>
+          <View className="h-36 w-36 items-center justify-center rounded-[44px] bg-white/10" style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}>
+            <Icon name={slide.icon} size={72} color={slide.accent} />
+          </View>
+        </MView>
       </MView>
       {slide.orbit.map((ic, k) => {
         const pos = [{ top: 18, left: 30 }, { top: 40, right: 26 }, { bottom: 22, left: 64 }][k]!;
@@ -62,6 +66,7 @@ export default function Onboarding() {
   const name = useApp((s) => s.profile.name);
   const setSettings = useApp((s) => s.setSettings);
   const setProfile = useApp((s) => s.setProfile);
+  const c = useTheme();
   const [i, setI] = useState(0);
   const last = i === SLIDES.length - 1;
   const slide = t.onboarding.slides[i]!;
@@ -73,7 +78,7 @@ export default function Onboarding() {
   };
 
   return (
-    <LinearGradient colors={['#022C22', '#064E3B', '#047857']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
+    <LinearGradient colors={[c[950], c[900], c[700]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
       <View style={{ flex: 1, paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 20), paddingHorizontal: 24, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View className={`${row} items-center justify-between gap-4`}>
           <View className="w-52">
@@ -96,7 +101,7 @@ export default function Onboarding() {
           {last && (
             <MView entering={FadeInUp.delay(250).springify()} className="mt-8">
               <View className={`${row} items-center gap-2 rounded-2xl bg-white/10 px-4`} style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }}>
-                <Icon name="account-outline" size={20} color="#A7F3D0" />
+                <Icon name="account-outline" size={20} color={c[200]} />
                 <TextInput value={name} onChangeText={(n) => setProfile({ name: n })} placeholder={t.onboarding.namePh}
                   placeholderTextColor="rgba(255,255,255,0.5)" returnKeyType="done" onSubmitEditing={finish}
                   style={{ flex: 1, color: '#FFFFFF', fontSize: 16, fontFamily: FONT.semibold, paddingVertical: 14, textAlign: rtl ? 'right' : 'left' }} />

@@ -8,6 +8,7 @@ import { useT } from '../../i18n';
 import { macroTargets, proteinValue, totalsOf, type PriceOf } from '../../lib/calc';
 import { formatDzd, formatQty } from '../../lib/format';
 import { useApp, useToast } from '../../store/app';
+import { SEMANTIC, useTheme } from '../../theme';
 import { GrowBar } from '../../ui/Charts';
 import { Badge, Button, Card, Icon, IconBubble, SectionTitle } from '../../ui/kit';
 import { enter, haptic, MView, PressScale, SPRING } from '../../ui/motion';
@@ -22,6 +23,7 @@ export default function NutritionScreen() {
   const setProfile = useApp((s) => s.setProfile);
   const market = useApp((s) => s.settings.market);
   const priceOf = usePriceOf();
+  const c = useTheme();
   const targets = macroTargets(profile);
   const board = useMemo(() => proteinValue(PRODUCTS, market, priceOf).slice(0, 7), [market, priceOf]);
   const top = board[0]?.value ?? 1;
@@ -38,16 +40,16 @@ export default function NutritionScreen() {
               { value: 'bulk', label: t.nutrition.goals.bulk, icon: 'arm-flex-outline' },
             ]} />
           <View className={`${row} mt-5 items-center gap-5`}>
-            <Ring size={124} stroke={12} progress={1} color="#F97316" track="#FFEDD5">
+            <Ring size={124} stroke={12} progress={1} color={SEMANTIC.kcal} track="#FFEDD5">
               <MView key={targets.kcal} entering={FadeIn.duration(300)} className="items-center">
                 <Txt weight="black" align="center" className="text-[26px] leading-8 text-sand-900">{targets.kcal}</Txt>
                 <Txt align="center" className="text-xs text-sand-500">kcal / j</Txt>
               </MView>
             </Ring>
             <View className="flex-1 gap-3">
-              {([['protein', targets.protein, '#059669'], ['carbs', targets.carbs, '#F59E0B'], ['fat', targets.fat, '#F43F5E']] as const).map(([k, g, c]) => (
+              {([['protein', targets.protein, SEMANTIC.protein], ['carbs', targets.carbs, SEMANTIC.carbs], ['fat', targets.fat, SEMANTIC.fat]] as const).map(([k, g, col]) => (
                 <View key={k} className={`${row} items-center gap-2.5`}>
-                  <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c }} />
+                  <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: col }} />
                   <Txt className="flex-1 text-sm text-sand-600">{t.nutrition[k]}</Txt>
                   <Txt weight="black" className="text-base text-sand-900">{g} g</Txt>
                 </View>
@@ -55,7 +57,7 @@ export default function NutritionScreen() {
             </View>
           </View>
           <PressScale onPress={() => router.push('/profile')} feedback="select" className={`${row} mt-4 items-center gap-1.5 self-start`}>
-            <Icon name="account-edit-outline" size={16} color="#047857" />
+            <Icon name="account-edit-outline" size={16} color={c[700]} />
             <Txt weight="semibold" className="text-xs text-brand-700">
               {profile.weightKg} kg · {profile.heightCm} cm · {t.profile.activities[profile.activity]}
             </Txt>
@@ -81,12 +83,12 @@ export default function NutritionScreen() {
               <View className={`${row} items-center justify-between gap-2`}>
                 <View className={`${row} flex-1 items-center gap-2`}>
                   <Txt weight="black" className="w-5 text-sm text-sand-400">{i + 1}</Txt>
-                  <Icon name={product.icon} size={18} color="#047857" />
+                  <Icon name={product.icon} size={18} color={c[700]} />
                   <Txt weight="semibold" numberOfLines={1} className="flex-1 text-sm text-sand-800">{locale === 'ar' ? product.nameAr : product.nameFr}</Txt>
                 </View>
                 <Txt weight="black" className="text-sm text-brand-800">{value.toFixed(1)} g</Txt>
               </View>
-              <GrowBar value={value / top} color={i === 0 ? '#059669' : '#6EE7B7'} delay={150 + i * 90} />
+              <GrowBar value={value / top} color={i === 0 ? c[600] : c[300]} delay={150 + i * 90} />
             </PressScale>
           ))}
         </Card>
@@ -100,6 +102,7 @@ function RecipeCard({ recipe, priceOf, market }: { recipe: Recipe; priceOf: Pric
   const addItems = useApp((s) => s.addItems);
   const toast = useToast((s) => s.show);
   const [open, setOpen] = useState(false);
+  const c = useTheme();
   const tot = totalsOf(recipe.items, market, priceOf);
   const n = recipe.portions;
   const rot = useSharedValue(0);
@@ -122,9 +125,9 @@ function RecipeCard({ recipe, priceOf, market }: { recipe: Recipe; priceOf: Pric
 
       <View className={`${row} mt-4 gap-2`}>
         {([
-          [formatDzd(tot.cost / n, locale), t.nutrition.perPortion, 'cash', '#047857'],
-          [`${Math.round(tot.kcal / n)}`, 'kcal', 'fire', '#F97316'],
-          [`${Math.round(tot.protein / n)} g`, t.nutrition.protein, 'arm-flex', '#059669'],
+          [formatDzd(tot.cost / n, locale), t.nutrition.perPortion, 'cash', c[700]],
+          [`${Math.round(tot.kcal / n)}`, 'kcal', 'fire', SEMANTIC.kcal],
+          [`${Math.round(tot.protein / n)} g`, t.nutrition.protein, 'arm-flex', SEMANTIC.protein],
         ] as const).map(([v, label, icon, color]) => (
           <View key={label} className="flex-1 items-center rounded-2xl bg-sand-50 py-2.5">
             <Icon name={icon} size={18} color={color} />

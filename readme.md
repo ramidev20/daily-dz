@@ -1,6 +1,6 @@
 # DZ-Routine & Utility Tracker
 
-Daily routines (gym, hydration, tasks) + an Algerian grocery price index in DZD (souk vs. supermarket, per wilaya) + a budget/macro calculator. Bilingual FR / Darja.
+Daily routines (gym, hydration, tasks) + an Algerian grocery price index in DZD (souk vs. supermarket, per wilaya) + a budget/macro calculator and meal-prep planner. Bilingual French / Arabic.
 
 | Path | What |
 |---|---|
@@ -8,7 +8,7 @@ Daily routines (gym, hydration, tasks) + an Algerian grocery price index in DZD 
 | [`db/schema.sql`](db/schema.sql) | PostgreSQL 15+ schema, `current_prices()` resolver, `refresh_price_index()` rollup |
 | [`db/seed.sql`](db/seed.sql) | Wilayas sample, staples, nutrition, price sources |
 | [`backend/`](backend/) | Express 5 + Zod API, BullMQ ingest/rollup workers, CSV & HTML adapters |
-| [`mobile/`](mobile/) | Expo + NativeWind "Daily Budget & Grocery Calculator" screen |
+| [`mobile/`](mobile/) | Expo Router app: Today, Prices, Basket, Nutrition, Profile tabs + product, report, routine screens |
 
 ## Run locally
 

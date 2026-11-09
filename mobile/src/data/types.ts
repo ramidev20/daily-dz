@@ -5,7 +5,8 @@ export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 export type Locale = 'fr' | 'ar';
 export type Market = 'souk' | 'supermarket';
 export type Unit = 'kg' | 'l' | 'piece' | 'pack';
-export type Category = 'grains' | 'meat' | 'fish' | 'dairy' | 'legumes' | 'vegetables' | 'fruits' | 'oils';
+export type Category =
+  | 'fruits' | 'vegetables' | 'meat' | 'fish' | 'dairy' | 'grains' | 'legumes' | 'oils' | 'pantry' | 'household';
 
 export interface Macros { kcal: number; protein: number; carbs: number; fat: number }
 
@@ -28,11 +29,41 @@ export interface PricePoint { day: string; dzd: number }
 
 export interface PriceQuote {
   dzd: number;
-  basis: 'demo' | 'override' | 'local' | 'national';
+  /** manual = the user's own price; the others come from the market data */
+  basis: 'manual' | 'demo' | 'override' | 'local' | 'national';
   stale?: boolean;
 }
 
-export type RoutineKind = 'gym' | 'run' | 'water' | 'groceries' | 'mealprep' | 'read' | 'sleep' | 'custom';
+/** User-set prices: productId → per-market DZD per unit */
+export type MyPrices = Record<string, Partial<Record<Market, number>>>;
+
+export type RoutineKind = 'quran' | 'gym' | 'run' | 'water' | 'groceries' | 'mealprep' | 'read' | 'sleep' | 'custom';
+
+export type BillKind =
+  | 'electricity' | 'gas' | 'water' | 'internet' | 'mobile' | 'rent' | 'insurance' | 'tv' | 'school' | 'gym' | 'other';
+
+/** Months between bills; 0 = one-off */
+export type BillEvery = 0 | 1 | 2 | 3 | 6 | 12;
+
+export interface Bill {
+  id: string;
+  kind: BillKind;
+  label?: string;
+  provider?: string;
+  amount: number;           // DZD, expected amount of the next bill
+  due: string;              // 'YYYY-MM-DD'
+  every: BillEvery;
+  archived?: boolean;       // paid one-off
+}
+
+export interface BillPayment { id: string; billId: string; kind: BillKind; amount: number; paidOn: string; period: string }
+
+export interface QuranState {
+  goal: number;             // pages per day
+  log: Record<string, number>; // dayKey → pages read
+  position: number;         // current page in the mushaf (0–604)
+  khatmas: number;          // completed readings
+}
 
 export interface Routine {
   id: string;

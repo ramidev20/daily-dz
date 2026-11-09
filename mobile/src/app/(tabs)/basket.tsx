@@ -9,6 +9,7 @@ import { useT } from '../../i18n';
 import { macroTargets, proteinValue, totalsOf } from '../../lib/calc';
 import { CURRENCY, formatDzd, formatQty, unitLabel } from '../../lib/format';
 import { useApp, useToast } from '../../store/app';
+import { SEMANTIC, useTheme } from '../../theme';
 import { Badge, Card, EmptyState, Icon, ProgressBar, SectionTitle, SHADOW, Stepper } from '../../ui/kit';
 import { enter, haptic, MView, PressScale } from '../../ui/motion';
 import { ProductRow } from '../../ui/ProductRow';
@@ -27,6 +28,7 @@ export default function BasketScreen() {
   const clearBasket = useApp((s) => s.clearBasket);
   const toast = useToast((s) => s.show);
   const priceOf = usePriceOf();
+  const c = useTheme();
   const [budgetText, setBudgetText] = useState(String(settings.dailyBudget));
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -57,7 +59,7 @@ export default function BasketScreen() {
     >
       {/* Budget hero */}
       <MView entering={enter(0)}>
-        <LinearGradient colors={left < 0 ? ['#4C0519', '#9F1239', '#E11D48'] : ['#022C22', '#065F46', '#059669']}
+        <LinearGradient colors={left < 0 ? ['#4C0519', '#9F1239', '#E11D48'] : [c[950], c[800], c[600]]}
           start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 20, ...SHADOW }}>
           <View className={`${row} items-center justify-between`}>
             <Txt weight="semibold" className="text-sm text-white/80">{t.basket.budget}</Txt>
@@ -73,7 +75,7 @@ export default function BasketScreen() {
             </View>
           </View>
           <View className="mt-4">
-            <ProgressBar value={budget ? totals.cost / budget : 0} color={left < 0 ? '#FECDD3' : totals.cost / budget > 0.85 ? '#FCD34D' : '#6EE7B7'} track="rgba(0,0,0,0.25)" height={10} />
+            <ProgressBar value={budget ? totals.cost / budget : 0} color={left < 0 ? '#FECDD3' : totals.cost / budget > 0.85 ? '#FCD34D' : c[300]} track="rgba(0,0,0,0.25)" height={10} />
           </View>
           <View className={`${row} mt-4 justify-between`}>
             <View>
@@ -100,10 +102,10 @@ export default function BasketScreen() {
         <Card>
           <View className={`${row} justify-between`}>
             {([
-              ['kcal', totals.kcal, targets.kcal, '#F97316', ''],
-              ['protein', totals.protein, targets.protein, '#059669', 'g'],
-              ['carbs', totals.carbs, targets.carbs, '#F59E0B', 'g'],
-              ['fat', totals.fat, targets.fat, '#F43F5E', 'g'],
+              ['kcal', totals.kcal, targets.kcal, SEMANTIC.kcal, ''],
+              ['protein', totals.protein, targets.protein, SEMANTIC.protein, 'g'],
+              ['carbs', totals.carbs, targets.carbs, SEMANTIC.carbs, 'g'],
+              ['fat', totals.fat, targets.fat, SEMANTIC.fat, 'g'],
             ] as const).map(([k, v, target, color, u], i) => (
               <View key={k} className="items-center gap-1.5">
                 <Ring size={64} stroke={7} progress={target ? v / target : 0} color={color} delay={i * 90}>
@@ -125,8 +127,8 @@ export default function BasketScreen() {
             <PressScale onPress={() => { changeQty(product.id, product.step); toast(`+ ${name(product)}`); }}
               className="w-36 rounded-3xl border border-brand-100 bg-brand-50 p-3.5">
               <View className={`${row} items-center justify-between`}>
-                <Icon name={product.icon} size={22} color="#047857" />
-                <Icon name="plus-circle" size={20} color="#065F46" />
+                <Icon name={product.icon} size={22} color={c[700]} />
+                <Icon name="plus-circle" size={20} color={c[800]} />
               </View>
               <Txt weight="bold" numberOfLines={1} className="mt-2 text-sm text-brand-900">{name(product)}</Txt>
               <Txt weight="black" className="text-lg text-brand-800">{value.toFixed(1)}</Txt>
@@ -156,6 +158,7 @@ export default function BasketScreen() {
                   badges={
                     <View className={`${row} items-center gap-2`}>
                       <Txt weight="black" className="text-sm text-brand-800">{quote ? formatDzd(quote.dzd * q, locale) : '—'}</Txt>
+                      {quote?.basis === 'manual' && <Badge label={t.prices.mine} tone="brand" icon="pencil" />}
                       {fallback && <Badge label={`≈ ${t.prices.otherMarket}`} tone="amber" />}
                     </View>
                   }

@@ -3,7 +3,7 @@
 -- Money: NUMERIC(12,2) in DZD, never float. Time: timestamptz, business day = Africa/Algiers.
 -- =============================================================================
 
-CREATE EXTENSION IF NOT EXISTS pg_trgm;     -- fuzzy product search (fr / ar / darja aliases)
+CREATE EXTENSION IF NOT EXISTS pg_trgm;     -- fuzzy product search (fr / ar / aliases)
 CREATE EXTENSION IF NOT EXISTS btree_gist;  -- exclusion constraint on override validity ranges
 
 -- -----------------------------------------------------------------------------
@@ -12,7 +12,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;  -- exclusion constraint on override 
 -- index / exclusion expressions. 'all' is only valid in *scope* columns.
 -- -----------------------------------------------------------------------------
 CREATE TYPE user_role    AS ENUM ('user', 'moderator', 'admin');
-CREATE TYPE locale_code  AS ENUM ('fr', 'ar-dz');
+CREATE TYPE locale_code  AS ENUM ('fr', 'ar');
 CREATE TYPE price_unit   AS ENUM ('kg', 'l', 'piece', 'pack');
 CREATE TYPE source_kind  AS ENUM ('crowd', 'admin', 'field_agent', 'scraper', 'partner_feed', 'official');
 CREATE TYPE obs_status   AS ENUM ('pending', 'accepted', 'flagged', 'rejected');
@@ -104,9 +104,8 @@ CREATE TABLE products (
   generic_product_id bigint REFERENCES products(id),
   brand              text,
   name_fr            text NOT NULL,
-  name_ar            text NOT NULL,                 -- MSA
-  name_darja         text NOT NULL,                 -- e.g. 'دحي' for eggs, 'سميد' for semolina
-  aliases            text[] NOT NULL DEFAULT '{}',  -- 'smid', 'batata', 'lben'…
+  name_ar            text NOT NULL,                 -- Modern Standard Arabic
+  aliases            text[] NOT NULL DEFAULT '{}',  -- spelling variants: 'oeufs', 'patate', 'semoule fine'…
   base_unit          price_unit NOT NULL,           -- unit prices are normalised to this
   grams_per_unit     numeric(8,2) NOT NULL CHECK (grams_per_unit > 0),  -- edible g per base unit
   is_staple          boolean NOT NULL DEFAULT false,
@@ -114,7 +113,7 @@ CREATE TABLE products (
   active             boolean NOT NULL DEFAULT true,
   created_at         timestamptz NOT NULL DEFAULT now(),
   search_text        text GENERATED ALWAYS AS (
-    lower(name_fr || ' ' || name_ar || ' ' || name_darja || ' ' || immutable_join(aliases))
+    lower(name_fr || ' ' || name_ar || ' ' || immutable_join(aliases))
   ) STORED
 );
 CREATE INDEX products_search_idx ON products USING gin (search_text gin_trgm_ops);

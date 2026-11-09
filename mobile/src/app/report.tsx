@@ -8,8 +8,9 @@ import type { Market } from '../data/types';
 import { useT } from '../i18n';
 import { CURRENCY, formatDzd, unitLabel } from '../lib/format';
 import { useApp, useToast } from '../store/app';
-import { Badge, Button, Card, Field, IconBubble } from '../ui/kit';
-import { haptic, MView } from '../ui/motion';
+import { useTheme } from '../theme';
+import { Badge, Button, Card, Field, Icon, IconBubble } from '../ui/kit';
+import { haptic, MView, PressScale } from '../ui/motion';
 import { Column, ModalHeader } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 import { Txt } from '../ui/Txt';
@@ -23,6 +24,9 @@ export default function ReportScreen() {
   const defaultMarket = useApp((s) => s.settings.market);
   const reports = useApp((s) => s.reports);
   const addReport = useApp((s) => s.addReport);
+  const setMyPrice = useApp((s) => s.setMyPrice);
+  const [useAsMine, setUseAsMine] = useState(true);
+  const c = useTheme();
   const toast = useToast((s) => s.show);
   const priceOf = usePriceOf();
   const [market, setMarket] = useState<Market>(defaultMarket);
@@ -42,6 +46,7 @@ export default function ReportScreen() {
 
   const submit = () => {
     addReport({ productId: product.id, market, priceDzd: p, quantity: q });
+    if (useAsMine) setMyPrice(product.id, market, p / q);
     haptic('success');
     toast(t.report.thanks);
     router.back();
@@ -83,6 +88,12 @@ export default function ReportScreen() {
               </Card>
             </MView>
           )}
+
+          <PressScale onPress={() => setUseAsMine(!useAsMine)} feedback="select" scaleTo={0.98} accessibilityRole="checkbox"
+            accessibilityState={{ checked: useAsMine }} className={`${row} mt-5 items-center gap-3 rounded-2xl bg-white p-3.5`}>
+            <Icon name={useAsMine ? 'checkbox-marked' : 'checkbox-blank-outline'} size={24} color={useAsMine ? c[700] : '#A8A397'} />
+            <Txt weight="semibold" className="flex-1 text-sm text-sand-800">{t.report.useAsMine}</Txt>
+          </PressScale>
 
           <Button className="mt-6" label={t.report.submit} icon="send" onPress={submit} disabled={!p || !q} />
 

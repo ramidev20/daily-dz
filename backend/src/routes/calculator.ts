@@ -24,7 +24,7 @@ calculator.post('/calculator/basket', async (req, res) => {
   const b = Basket.parse(req.body);
   const ids = b.items.map((i) => i.productId);
   const { rows } = await pool.query(
-    `SELECT p.id, p.slug, p.name_fr, p.name_darja, p.base_unit, p.grams_per_unit,
+    `SELECT p.id, p.slug, p.name_fr, p.name_ar, p.base_unit, p.grams_per_unit,
             n.kcal_100g, n.protein_100g, n.carbs_100g, n.fat_100g,
             cp.price_dzd, cp.basis, cp.is_stale
      FROM products p
@@ -42,7 +42,7 @@ calculator.post('/calculator/basket', async (req, res) => {
     const cost = unitPrice === null ? null : r2(unitPrice * quantity);
     const protein = p.protein_100g === null ? null : r1(Number(p.protein_100g) * f);
     return {
-      productId, slug: p.slug, nameFr: p.name_fr, nameDarja: p.name_darja, unit: p.base_unit, quantity,
+      productId, slug: p.slug, nameFr: p.name_fr, nameAr: p.name_ar, unit: p.base_unit, quantity,
       unitPriceDzd: unitPrice, costDzd: cost, priceBasis: p.basis ?? null, priceStale: p.is_stale ?? null,
       kcal: p.kcal_100g === null ? null : Math.round(Number(p.kcal_100g) * f),
       proteinG: protein,

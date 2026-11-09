@@ -13,11 +13,11 @@ export const prices = Router();
 const wilaya = z.coerce.number().int().positive();
 const ids = z.string().optional().transform((v) => (v ? v.split(',').map(Number).filter(Number.isInteger) : null));
 
-/** GET /v1/products?q=batata — fuzzy search across fr / ar / darja / aliases */
+/** GET /v1/products?q=patate — fuzzy search across French / Arabic names and aliases */
 prices.get('/products', async (req, res) => {
   const q = z.string().trim().max(60).optional().parse(req.query.q);
   const { rows } = await pool.query(
-    `SELECT p.id, p.slug, p.name_fr, p.name_ar, p.name_darja, p.base_unit, p.grams_per_unit, p.is_regulated,
+    `SELECT p.id, p.slug, p.name_fr, p.name_ar, p.base_unit, p.grams_per_unit, p.is_regulated,
             n.kcal_100g, n.protein_100g, n.carbs_100g, n.fat_100g
      FROM products p LEFT JOIN nutrition_facts n ON n.product_id = p.id
      WHERE p.active AND ($1::text IS NULL OR lower($1) <% p.search_text OR p.search_text ILIKE '%' || lower($1) || '%')

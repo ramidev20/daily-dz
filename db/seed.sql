@@ -19,19 +19,19 @@ INSERT INTO product_categories (slug, name_fr, name_ar) VALUES
   ('canned-fish', 'Conserves de poisson', 'معلبات السمك'),
   ('legumes',     'Légumineuses',         'بقوليات');
 
-INSERT INTO products (slug, category_id, name_fr, name_ar, name_darja, aliases, base_unit, grams_per_unit, is_staple, is_regulated)
-SELECT v.slug, c.id, v.name_fr, v.name_ar, v.name_darja, v.aliases, v.base_unit::price_unit, v.g, v.staple, v.regulated
+INSERT INTO products (slug, category_id, name_fr, name_ar, aliases, base_unit, grams_per_unit, is_staple, is_regulated)
+SELECT v.slug, c.id, v.name_fr, v.name_ar, v.aliases, v.base_unit::price_unit, v.g, v.staple, v.regulated
 FROM (VALUES
-  ('semoule',          'grains',      'Semoule',               'سميد',         'سميد',      ARRAY['smid','semoule moyenne'], 'kg',    1000, true,  false),
-  ('huile-table',      'oils',        'Huile de table',        'زيت المائدة',  'زيت',       ARRAY['zit','huile'],            'l',      920, true,  true),
-  ('poulet-entier',    'poultry',     'Poulet entier',         'دجاج كامل',    'جاج',       ARRAY['djaj','poulet'],          'kg',     700, true,  false),
-  ('escalope-poulet',  'poultry',     'Escalope de poulet',    'صدر دجاج',     'إسكالوب',   ARRAY['escalope'],               'kg',    1000, false, false),
-  ('pomme-de-terre',   'vegetables',  'Pomme de terre',        'بطاطا',        'بطاطا',     ARRAY['batata'],                 'kg',     850, true,  false),
-  ('oeuf',             'eggs-dairy',  'Œuf',                   'بيض',          'دحي',       ARRAY['dhi','oeufs'],            'piece',   50, true,  false),
-  ('lben',             'eggs-dairy',  'Lben (lait fermenté)',  'لبن',          'لبن',       ARRAY['leben','lben sachet'],    'l',     1030, true,  false),
-  ('thon-huile',       'canned-fish', 'Thon à l''huile 160 g', 'تونة بالزيت',  'طون',       ARRAY['thon','ton'],             'pack',   112, false, false),
-  ('lentilles',        'legumes',     'Lentilles',             'عدس',          'عدس',       ARRAY['adess'],                  'kg',    1000, true,  false)
-) AS v(slug, cat, name_fr, name_ar, name_darja, aliases, base_unit, g, staple, regulated)
+  ('semoule',          'grains',      'Semoule',               'سميد',         ARRAY['semoule moyenne','semoule fine'], 'kg',    1000, true,  false),
+  ('huile-table',      'oils',        'Huile de table',        'زيت المائدة',  ARRAY['huile','huile végétale'],         'l',      920, true,  true),
+  ('poulet-entier',    'poultry',     'Poulet entier',         'دجاج كامل',    ARRAY['poulet','دجاج'],                  'kg',     700, true,  false),
+  ('escalope-poulet',  'poultry',     'Escalope de poulet',    'صدر دجاج',     ARRAY['escalope','blanc de poulet'],     'kg',    1000, false, false),
+  ('pomme-de-terre',   'vegetables',  'Pomme de terre',        'بطاطس',        ARRAY['patate','pommes de terre'],       'kg',     850, true,  false),
+  ('oeuf',             'eggs-dairy',  'Œuf',                   'بيض',          ARRAY['oeufs','oeuf'],                   'piece',   50, true,  false),
+  ('lben',             'eggs-dairy',  'Lben (lait fermenté)',  'لبن',          ARRAY['leben','lait fermenté'],          'l',     1030, true,  false),
+  ('thon-huile',       'canned-fish', 'Thon à l''huile 160 g', 'تونة بالزيت',  ARRAY['thon','تونة'],                    'pack',   112, false, false),
+  ('lentilles',        'legumes',     'Lentilles',             'عدس',          ARRAY['lentille'],                       'kg',    1000, true,  false)
+) AS v(slug, cat, name_fr, name_ar, aliases, base_unit, g, staple, regulated)
 JOIN product_categories c ON c.slug = v.cat;
 
 INSERT INTO nutrition_facts (product_id, kcal_100g, protein_100g, carbs_100g, fat_100g, source)

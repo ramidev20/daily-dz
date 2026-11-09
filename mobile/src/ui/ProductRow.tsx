@@ -7,8 +7,8 @@ import { IconBubble, SHADOW } from './kit';
 import { PressScale } from './motion';
 import { Txt } from './Txt';
 
-export function ProductRow({ product, sub, trailing, onPress, badges }: {
-  product: Product; sub?: string; trailing?: ReactNode; onPress?: () => void; badges?: ReactNode;
+export function ProductRow({ product, sub, trailing, onPress, onLongPress, badges }: {
+  product: Product; sub?: string; trailing?: ReactNode; onPress?: () => void; onLongPress?: () => void; badges?: ReactNode;
 }) {
   const { row, name } = useT();
   const [bg, fg] = CAT_COLORS[product.cat];
@@ -25,7 +25,7 @@ export function ProductRow({ product, sub, trailing, onPress, badges }: {
   );
   const cls = `${row} items-center gap-3 rounded-3xl bg-white p-3`;
   return onPress ? (
-    <PressScale onPress={onPress} scaleTo={0.98} feedback={false} className={cls} style={SHADOW}>{body}</PressScale>
+    <PressScale onPress={onPress} onLongPress={onLongPress} delayLongPress={350} scaleTo={0.98} feedback={false} className={cls} style={SHADOW}>{body}</PressScale>
   ) : (
     <View className={cls} style={SHADOW}>{body}</View>
   );

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../data/types';
 import { useT } from '../i18n';
 import { useApp } from '../store/app';
+import { useTheme } from '../theme';
 import { Icon } from './kit';
 import { MView, PressScale, SPRING } from './motion';
 import { Txt } from './Txt';
@@ -24,9 +25,10 @@ function TabIcon({ focused, icon, badge }: { focused: boolean; icon: [IconName, 
     if (focused) s.value = withSequence(withSpring(1.22, SPRING), withSpring(1, SPRING));
   }, [focused, s]);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  const c = useTheme();
   return (
     <MView style={a}>
-      <Icon name={focused ? icon[1] : icon[0]} size={24} color={focused ? '#065F46' : '#A8A397'} />
+      <Icon name={focused ? icon[1] : icon[0]} size={24} color={focused ? c[700] : '#A8A397'} />
       {!!badge && (
         <MView key={badge} entering={ZoomIn.springify()} className="absolute -right-2.5 -top-1.5 min-w-[18px] items-center rounded-full bg-rose-500 px-1">
           <Txt weight="bold" align="center" className="text-[10px] leading-4 text-white">{badge}</Txt>

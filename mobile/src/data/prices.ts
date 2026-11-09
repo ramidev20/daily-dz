@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
 import { PRODUCTS, PRODUCT_BY_ID } from './catalog';
-import type { Market, PricePoint, PriceQuote, Product } from './types';
+import type { Market, MyPrices, PricePoint, PriceQuote, Product } from './types';
 import { dayKey } from '../lib/date';
+import { useApp } from '../store/app';
 
 // ───────────────────── Demo history (deterministic) ─────────────────────
 function hash(s: string) {
@@ -94,26 +95,39 @@ export const usePrices = create<PriceState>((set) => ({
   },
 }));
 
-/** Current price in a market, falling back to the other market (flagged) before giving up. */
-export function quoteFor(
-  product: Product, market: Market, live: Record<string, LiveEntry>,
-): { quote: PriceQuote | null; fallback: boolean } {
-  const other: Market = market === 'souk' ? 'supermarket' : 'souk';
-  const l = live[product.id];
-  if (l?.[market]) return { quote: l[market]!, fallback: false };
-  if (product.demo[market] !== null) return { quote: { dzd: product.demo[market]!, basis: 'demo' }, fallback: false };
-  if (l?.[other]) return { quote: l[other]!, fallback: true };
-  if (product.demo[other] !== null) return { quote: { dzd: product.demo[other]!, basis: 'demo' }, fallback: true };
-  return { quote: null, fallback: false };
+/** Market price only (live API → demo), ignoring the user's own prices. */
+export function marketQuote(product: Product, market: Market, live: Record<string, LiveEntry>): PriceQuote | null {
+  const l = live[product.id]?.[market];
+  if (l) return l;
+  const d = product.demo[market];
+  return d === null ? null : { dzd: d, basis: 'demo' };
 }
 
-/** Price lookup bound to the current live snapshot. */
+/**
+ * Current price in a market. Priority: the user's own price → live API → demo.
+ * Falls back to the other market (flagged) before giving up.
+ */
+export function quoteFor(
+  product: Product, market: Market, live: Record<string, LiveEntry>, mine: MyPrices = {},
+): { quote: PriceQuote | null; fallback: boolean } {
+  const own = (m: Market): PriceQuote | null => {
+    const v = mine[product.id]?.[m];
+    return v ? { dzd: v, basis: 'manual' } : marketQuote(product, m, live);
+  };
+  const here = own(market);
+  if (here) return { quote: here, fallback: false };
+  const there = own(market === 'souk' ? 'supermarket' : 'souk');
+  return there ? { quote: there, fallback: true } : { quote: null, fallback: false };
+}
+
+/** Price lookup bound to the current live snapshot and the user's own prices. */
 export function usePriceOf() {
   const live = usePrices((s) => s.live);
+  const mine = useApp((s) => s.myPrices);
   return useCallback((id: string, market: Market) => {
     const prod = PRODUCT_BY_ID[id];
-    return prod ? quoteFor(prod, market, live) : { quote: null, fallback: false };
-  }, [live]);
+    return prod ? quoteFor(prod, market, live, mine) : { quote: null, fallback: false };
+  }, [live, mine]);
 }
 
 export { PRODUCTS };

@@ -2,12 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Locale, Market, PriceReport, Profile, Routine, Task } from '../data/types';
-import { dayKey, uid } from '../lib/date';
+import type {
+  Bill, BillPayment, Locale, Market, MyPrices, PriceReport, Profile, QuranState, Routine, Task,
+} from '../data/types';
+import { addMonths, dayKey, uid } from '../lib/date';
 import { round } from '../lib/calc';
+import { DEFAULT_THEME, type ThemeId } from '../theme/themes';
+
+export const MUSHAF_PAGES = 604;
 
 export interface Settings {
   locale: Locale;
+  theme: ThemeId;
   wilaya: number;
   market: Market;
   dailyBudget: number;
@@ -24,6 +30,10 @@ interface AppState {
   tasks: Task[];
   basket: Record<string, number>;   // productId → qty
   reports: PriceReport[];
+  myPrices: MyPrices;
+  quran: QuranState;
+  bills: Bill[];
+  payments: BillPayment[];
 
   setSettings: (s: Partial<Settings>) => void;
   setProfile: (p: Partial<Profile>) => void;
@@ -39,15 +49,26 @@ interface AppState {
   addItems: (items: Record<string, number>) => void;
   clearBasket: () => void;
   addReport: (r: Omit<PriceReport, 'id' | 'at'>) => void;
+  setMyPrice: (productId: string, market: Market, dzd: number | null) => void;
+  clearMyPrices: (productId: string) => void;
+  addQuranPages: (pages: number) => void;
+  setQuran: (q: Partial<QuranState>) => void;
+  saveBill: (b: Omit<Bill, 'id'> & { id?: string }) => void;
+  deleteBill: (id: string) => void;
+  payBill: (id: string, amount?: number) => void;
   resetAll: () => void;
 }
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const QURAN_ROUTINE: Routine = { id: 'r-quran', kind: 'quran', time: '06:00', days: ALL_DAYS };
 
 const initial = () => ({
-  settings: { locale: 'fr', wilaya: 16, market: 'souk', dailyBudget: 1500, waterOverrideMl: null, onboarded: false } as Settings,
+  settings: {
+    locale: 'fr', theme: DEFAULT_THEME, wilaya: 16, market: 'souk', dailyBudget: 1500, waterOverrideMl: null, onboarded: false,
+  } as Settings,
   profile: { name: '', sex: 'm', age: 27, heightCm: 176, weightKg: 75, activity: 'moderate', goal: 'maintain' } as Profile,
   routines: [
+    QURAN_ROUTINE,                                                                 // after Fajr
     { id: 'r-water', kind: 'water', time: '08:00', days: ALL_DAYS },
     { id: 'r-read', kind: 'read', time: '07:15', days: ALL_DAYS },
     { id: 'r-groceries', kind: 'groceries', time: '09:30', days: [5] },          // Friday market
@@ -56,12 +77,18 @@ const initial = () => ({
     { id: 'r-run', kind: 'run', time: '19:00', days: [0, 2, 4] },
     { id: 'r-sleep', kind: 'sleep', time: '23:00', days: ALL_DAYS },
   ] as Routine[],
-  done: {},
-  water: {},
+  done: {} as Record<string, string[]>,
+  water: {} as Record<string, number>,
   tasks: [] as Task[],
-  basket: {},
+  basket: {} as Record<string, number>,
   reports: [] as PriceReport[],
+  myPrices: {} as MyPrices,
+  quran: { goal: 5, log: {}, position: 0, khatmas: 0 } as QuranState,
+  bills: [] as Bill[],
+  payments: [] as BillPayment[],
 });
+
+type Persisted = ReturnType<typeof initial>;
 
 export const useApp = create<AppState>()(
   persist(
@@ -110,14 +137,96 @@ export const useApp = create<AppState>()(
         }),
       clearBasket: () => set({ basket: {} }),
       addReport: (r) => set((st) => ({ reports: [{ ...r, id: uid(), at: Date.now() }, ...st.reports].slice(0, 200) })),
+
+      setMyPrice: (productId, market, dzd) =>
+        set((st) => {
+          const cur = { ...(st.myPrices[productId] ?? {}) };
+          if (dzd && dzd > 0) cur[market] = round(dzd, 2);
+          else delete cur[market];
+          const { [productId]: _, ...rest } = st.myPrices;
+          return { myPrices: Object.keys(cur).length ? { ...rest, [productId]: cur } : rest };
+        }),
+      clearMyPrices: (productId) =>
+        set((st) => {
+          const { [productId]: _, ...rest } = st.myPrices;
+          return { myPrices: rest };
+        }),
+
+      addQuranPages: (pages) =>
+        set((st) => {
+          const k = dayKey();
+          const today = Math.max(0, (st.quran.log[k] ?? 0) + pages);
+          const applied = today - (st.quran.log[k] ?? 0);            // never go below 0 for the day
+          let position = st.quran.position + applied;
+          let khatmas = st.quran.khatmas;
+          if (position >= MUSHAF_PAGES) { position -= MUSHAF_PAGES; khatmas += 1; }
+          if (position < 0) {
+            if (khatmas > 0) { position += MUSHAF_PAGES; khatmas -= 1; } else position = 0;
+          }
+          // Reaching the daily goal ticks the Quran routine(s) for today
+          const quranIds = st.routines.filter((r) => r.kind === 'quran').map((r) => r.id);
+          const doneToday = st.done[k] ?? [];
+          const reached = today >= st.quran.goal;
+          const nextDone = reached
+            ? [...new Set([...doneToday, ...quranIds])]
+            : doneToday.filter((id) => !quranIds.includes(id));
+          return {
+            quran: { ...st.quran, log: { ...st.quran.log, [k]: today }, position, khatmas },
+            done: { ...st.done, [k]: nextDone },
+          };
+        }),
+      setQuran: (q) => set((st) => ({ quran: { ...st.quran, ...q } })),
+
+      saveBill: (b) =>
+        set((st) => {
+          if (b.id && st.bills.some((x) => x.id === b.id)) {
+            return { bills: st.bills.map((x) => (x.id === b.id ? { ...x, ...b, id: x.id } : x)) };
+          }
+          return { bills: [...st.bills, { ...b, id: b.id ?? uid() }] };
+        }),
+      deleteBill: (id) => set((st) => ({ bills: st.bills.filter((b) => b.id !== id) })),
+      payBill: (id, amount) =>
+        set((st) => {
+          const bill = st.bills.find((b) => b.id === id);
+          if (!bill) return {};
+          const payment: BillPayment = {
+            id: uid(), billId: id, kind: bill.kind, amount: amount ?? bill.amount, paidOn: dayKey(), period: bill.due,
+          };
+          const next: Bill = bill.every === 0 ? { ...bill, archived: true } : { ...bill, due: addMonths(bill.due, bill.every) };
+          return {
+            bills: st.bills.map((b) => (b.id === id ? next : b)),
+            payments: [payment, ...st.payments].slice(0, 500),
+          };
+        }),
+
       resetAll: () => set({ ...initial() }),
     }),
     {
       name: 'dz-routine',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ settings, profile, routines, done, water, tasks, basket, reports }) =>
-        ({ settings, profile, routines, done, water, tasks, basket, reports }),
+      partialize: (s): Persisted => ({
+        settings: s.settings, profile: s.profile, routines: s.routines, done: s.done, water: s.water, tasks: s.tasks,
+        basket: s.basket, reports: s.reports, myPrices: s.myPrices, quran: s.quran, bills: s.bills, payments: s.payments,
+      }),
+      migrate: (state, version) => {
+        const s = (state ?? {}) as Partial<Persisted>;
+        if (version < 2 && s.routines && !s.routines.some((r) => r.kind === 'quran')) {
+          s.routines = [QURAN_ROUTINE, ...s.routines];
+        }
+        return s as Persisted;
+      },
+      // Deep-merge nested objects so fields added in later versions get their defaults.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<Persisted>;
+        return {
+          ...current,
+          ...p,
+          settings: { ...current.settings, ...p.settings },
+          profile: { ...current.profile, ...p.profile },
+          quran: { ...current.quran, ...p.quran },
+        };
+      },
     },
   ),
 );

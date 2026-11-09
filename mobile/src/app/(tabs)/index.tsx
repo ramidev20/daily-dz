@@ -14,6 +14,9 @@ import { totalsOf, waterTarget } from '../../lib/calc';
 import { dayKey, isHotSeason, minutesOf, nowMinutes } from '../../lib/date';
 import { formatDzd, formatLiters } from '../../lib/format';
 import { useApp } from '../../store/app';
+import { useTheme } from '../../theme';
+import { BillsSummary } from '../../ui/BillsSummary';
+import { QuranCard } from '../../ui/QuranCard';
 import { Badge, Card, Field, Icon, IconBubble, SectionTitle, SHADOW } from '../../ui/kit';
 import { enter, haptic, MView, PressScale, SPRING } from '../../ui/motion';
 import { Ring } from '../../ui/Ring';
@@ -29,6 +32,7 @@ export default function TodayScreen() {
   const waterMap = useApp((s) => s.water);
   const basket = useApp((s) => s.basket);
   const priceOf = usePriceOf();
+  const c = useTheme();
 
   const now = new Date();
   const today = dayKey(now);
@@ -64,10 +68,10 @@ export default function TodayScreen() {
     >
       {/* Hero */}
       <MView entering={enter(0)}>
-        <LinearGradient colors={['#022C22', '#065F46', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        <LinearGradient colors={[c[950], c[800], c[600]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={{ borderRadius: 28, padding: 20, ...SHADOW }}>
           <View className={`${row} items-center gap-5`}>
-            <Ring size={116} stroke={11} progress={overall} color="#6EE7B7" track="rgba(255,255,255,0.15)">
+            <Ring size={116} stroke={11} progress={overall} color={c[300]} track="rgba(255,255,255,0.15)">
               <Txt weight="black" align="center" className="text-3xl text-white">{Math.round(overall * 100)}%</Txt>
             </Ring>
             <View className="flex-1 gap-3">
@@ -80,7 +84,7 @@ export default function TodayScreen() {
           {next && (
             <PressScale onPress={() => router.push({ pathname: '/routine', params: { id: next.id } })}
               className={`${row} mt-4 items-center gap-2 self-start rounded-full bg-white/15 px-3 py-1.5`}>
-              <Icon name="clock-outline" size={14} color="#D1FAE5" />
+              <Icon name="clock-outline" size={14} color={c[100]} />
               <Txt weight="semibold" className="text-xs text-brand-50">
                 {t.today.upNext} · {next.title ?? t.routineKinds[next.kind]} · {next.time}
               </Txt>
@@ -91,6 +95,14 @@ export default function TodayScreen() {
 
       <MView entering={enter(1)} className="mt-4">
         <WaterCard water={water} target={wTarget} />
+      </MView>
+
+      <MView entering={enter(2)} className="mt-4">
+        <QuranCard />
+      </MView>
+
+      <MView entering={enter(3)} className="mt-4">
+        <BillsSummary />
       </MView>
 
       <SectionTitle title={t.today.habitsTitle} action={`+ ${t.common.add}`} onAction={() => router.push('/routine')} />
@@ -115,10 +127,11 @@ export default function TodayScreen() {
 
 function HeroStat({ icon, label, value, warn }: { icon: 'check-circle-outline' | 'water-outline' | 'wallet-outline'; label: string; value: string; warn?: boolean }) {
   const { row } = useT();
+  const c = useTheme();
   return (
     <View className={`${row} items-center justify-between gap-2`}>
       <View className={`${row} items-center gap-1.5`}>
-        <Icon name={icon} size={16} color="#A7F3D0" />
+        <Icon name={icon} size={16} color={c[200]} />
         <Txt className="text-[13px] text-brand-100">{label}</Txt>
       </View>
       <Txt weight="bold" className={`text-[15px] ${warn ? 'text-rose-300' : 'text-white'}`}>{value}</Txt>
@@ -190,6 +203,7 @@ function HabitRow({ routine, done }: { routine: Routine; done: boolean }) {
   const { t, row } = useT();
   const toggle = useApp((s) => s.toggleRoutine);
   const meta = KIND_META[routine.kind];
+  const c = useTheme();
   const s = useSharedValue(1);
   const check = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   const onToggle = () => {
@@ -202,7 +216,7 @@ function HabitRow({ routine, done }: { routine: Routine; done: boolean }) {
       <Txt weight="bold" align="center" className={`w-12 text-[13px] ${done ? 'text-sand-400' : 'text-sand-600'}`}>{routine.time}</Txt>
       <PressScale onPress={() => router.push({ pathname: '/routine', params: { id: routine.id } })} scaleTo={0.98} feedback={false}
         className={`${row} flex-1 items-center gap-3 rounded-3xl bg-white p-3`} style={[SHADOW, done && { opacity: 0.65 }]}>
-        <IconBubble icon={meta.icon} bg={done ? '#ECFDF5' : meta.bg} color={done ? '#059669' : meta.color} size={42} />
+        <IconBubble icon={meta.icon} bg={done ? c[50] : meta.bg} color={done ? c[600] : meta.color} size={42} />
         <View className="flex-1">
           <Txt weight="bold" numberOfLines={1} className={`text-[15px] ${done ? 'text-sand-400 line-through' : 'text-sand-900'}`}>
             {routine.title ?? t.routineKinds[routine.kind]}
@@ -225,6 +239,7 @@ function Tasks() {
   const addTask = useApp((s) => s.addTask);
   const toggleTask = useApp((s) => s.toggleTask);
   const deleteTask = useApp((s) => s.deleteTask);
+  const c = useTheme();
   const [text, setText] = useState('');
   const submit = () => { if (text.trim()) { addTask(text); setText(''); haptic('light'); } };
   const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done));
@@ -245,7 +260,7 @@ function Tasks() {
           <MView key={task.id} entering={FadeIn.duration(250)} exiting={FadeOut.duration(180)} layout={LinearTransition.springify()}
             className={`${row} items-center gap-3 border-b border-sand-100 py-2.5`}>
             <PressScale onPress={() => toggleTask(task.id)} hitSlop={8} feedback="select" accessibilityRole="checkbox" accessibilityState={{ checked: task.done }}>
-              <Icon name={task.done ? 'checkbox-marked-circle' : 'checkbox-blank-circle-outline'} size={24} color={task.done ? '#059669' : '#A8A397'} />
+              <Icon name={task.done ? 'checkbox-marked-circle' : 'checkbox-blank-circle-outline'} size={24} color={task.done ? c[600] : '#A8A397'} />
             </PressScale>
             <Txt className={`flex-1 text-[15px] ${task.done ? 'text-sand-400 line-through' : 'text-sand-800'}`}>{task.title}</Txt>
             <PressScale onPress={() => deleteTask(task.id)} hitSlop={8} accessibilityLabel={t.common.delete}>

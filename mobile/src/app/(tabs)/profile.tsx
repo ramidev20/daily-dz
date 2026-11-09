@@ -11,6 +11,9 @@ import { useT } from '../../i18n';
 import { waterTarget } from '../../lib/calc';
 import { formatDzd, formatLiters } from '../../lib/format';
 import { useApp } from '../../store/app';
+import { useTheme } from '../../theme';
+import { activeBills } from '../../lib/bills';
+import { ThemePicker } from '../../ui/ThemePicker';
 import { Button, Card, Icon, IconBubble, SectionTitle, SHADOW, Stepper } from '../../ui/kit';
 import { enter, haptic, MView, PressScale } from '../../ui/motion';
 import { Screen } from '../../ui/Screen';
@@ -41,6 +44,9 @@ export default function ProfileScreen() {
   const setProfile = useApp((s) => s.setProfile);
   const setSettings = useApp((s) => s.setSettings);
   const resetAll = useApp((s) => s.resetAll);
+  const bills = useApp((s) => s.bills);
+  const myPrices = useApp((s) => s.myPrices);
+  const c = useTheme();
   const [confirmReset, setConfirmReset] = useState(false);
   const w = WILAYA_BY_CODE[settings.wilaya];
   const autoWater = waterTarget(profile, w);
@@ -50,7 +56,7 @@ export default function ProfileScreen() {
     <Screen title={t.profile.title}>
       {/* Identity */}
       <MView entering={enter(0)}>
-        <LinearGradient colors={['#022C22', '#065F46', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        <LinearGradient colors={[c[950], c[800], c[600]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={{ borderRadius: 28, padding: 20, ...SHADOW }}>
           <View className={`${row} items-center gap-4`}>
             <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-white/40 bg-white/15">
@@ -65,12 +71,35 @@ export default function ProfileScreen() {
                 style={{ color: '#FFFFFF', fontSize: 22, fontFamily: FONT.black, paddingVertical: 2, textAlign: rtl ? 'right' : 'left' }}
               />
               <PressScale onPress={() => router.push('/wilaya')} feedback="select" className={`${row} items-center gap-1 self-start`}>
-                <Icon name="map-marker" size={14} color="#A7F3D0" />
+                <Icon name="map-marker" size={14} color={c[200]} />
                 <Txt weight="semibold" className="text-sm text-brand-100">{w ? (rtl ? w.ar : w.fr) : settings.wilaya}</Txt>
               </PressScale>
             </View>
           </View>
         </LinearGradient>
+      </MView>
+
+      <SectionTitle title={t.profile.appearance} />
+      <MView entering={enter(1)}>
+        <Card><ThemePicker /></Card>
+      </MView>
+
+      <SectionTitle title={t.profile.shortcuts} />
+      <MView entering={enter(1)}>
+        <Card className="py-1">
+          {([
+            ['receipt', t.bills.title, String(activeBills(bills).length), '/bills'],
+            ['pencil-outline', t.adjust.title, t.profile.myPrices(Object.keys(myPrices).length), '/prices'],
+          ] as const).map(([icon, label, value, href], i) => (
+            <PressScale key={href} onPress={() => router.push(href)} feedback="select" scaleTo={0.98}
+              className={`${row} items-center gap-3 py-3 ${i === 0 ? 'border-b border-sand-100' : ''}`}>
+              <IconBubble icon={icon} bg={c[50]} color={c[700]} size={38} />
+              <Txt weight="bold" className="flex-1 text-[15px] text-sand-900">{label}</Txt>
+              <Txt weight="semibold" className="text-sm text-sand-500">{value}</Txt>
+              <Icon name="chevron-right" size={20} color="#A8A397" flip />
+            </PressScale>
+          ))}
+        </Card>
       </MView>
 
       <SectionTitle title={t.profile.preferences} />
@@ -86,7 +115,7 @@ export default function ProfileScreen() {
             <Row label={t.profile.wilaya}>
               <PressScale onPress={() => router.push('/wilaya')} feedback="select" className={`${row} items-center gap-1`}>
                 <Txt weight="bold" className="text-[15px] text-brand-800">{w ? (rtl ? w.ar : w.fr) : settings.wilaya}</Txt>
-                <Icon name="chevron-right" size={20} color="#047857" flip />
+                <Icon name="chevron-right" size={20} color={c[700]} flip />
               </PressScale>
             </Row>
             <Row label={t.profile.budget} last>
@@ -144,7 +173,7 @@ export default function ProfileScreen() {
           {settings.waterOverrideMl !== null && (
             <MView entering={FadeIn}>
               <PressScale onPress={() => setSettings({ waterOverrideMl: null })} feedback="select" className={`${row} mt-3 items-center gap-1 self-start`}>
-                <Icon name="restore" size={16} color="#047857" />
+                <Icon name="restore" size={16} color={c[700]} />
                 <Txt weight="semibold" className="text-xs text-brand-700">{t.profile.waterAuto}</Txt>
               </PressScale>
             </MView>

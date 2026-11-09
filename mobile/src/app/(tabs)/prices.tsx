@@ -10,9 +10,10 @@ import { useT } from '../../i18n';
 import { totalsOf } from '../../lib/calc';
 import { formatDzd, formatPct, unitLabel } from '../../lib/format';
 import { useApp } from '../../store/app';
+import { SEMANTIC, useTheme } from '../../theme';
 import { AreaChart, Sparkline } from '../../ui/Charts';
 import { Badge, Chip, EmptyState, Field, Icon, SHADOW } from '../../ui/kit';
-import { enter, MView, PressScale } from '../../ui/motion';
+import { enter, haptic, MView, PressScale } from '../../ui/motion';
 import { ProductRow } from '../../ui/ProductRow';
 import { Screen } from '../../ui/Screen';
 import { Segmented } from '../../ui/Segmented';
@@ -22,6 +23,7 @@ import { Txt } from '../../ui/Txt';
 export default function PricesScreen() {
   const { t, row, rtl, locale } = useT();
   const status = usePrices((s) => s.status);
+  const c = useTheme();
   const market = useApp((s) => s.settings.market);
   const wilaya = useApp((s) => s.settings.wilaya);
   const setSettings = useApp((s) => s.setSettings);
@@ -54,9 +56,9 @@ export default function PricesScreen() {
       title={t.prices.title}
       subtitle={
         <PressScale onPress={() => router.push('/wilaya')} feedback="select" className={`${row} items-center gap-1.5 self-start`}>
-          <Icon name="map-marker" size={15} color="#047857" />
+          <Icon name="map-marker" size={15} color={c[700]} />
           <Txt weight="semibold" className="text-sm text-brand-700">{w ? (rtl ? w.ar : w.fr) : wilaya}</Txt>
-          <Icon name="chevron-down" size={16} color="#047857" />
+          <Icon name="chevron-down" size={16} color={c[700]} />
         </PressScale>
       }
       right={<SourceBadge />}
@@ -75,7 +77,7 @@ export default function PricesScreen() {
           </View>
           <Txt weight="black" className="mt-2 text-[34px] leading-[46px] text-white">{formatDzd(index.now, locale)}</Txt>
           <View className="mt-1">
-            <AreaChart data={index.series} height={92} color="#6EE7B7" id="index" />
+            <AreaChart data={index.series} height={92} color={c[300]} id="index" />
           </View>
         </LinearGradient>
       </MView>
@@ -96,21 +98,28 @@ export default function PricesScreen() {
         ))}
       </ScrollView>
 
-      <View className="mt-4 gap-2.5">
+      <View className={`${row} mt-3 items-center gap-1.5`}>
+        <Icon name="gesture-tap-hold" size={14} color="#A8A397" />
+        <Txt className="text-xs text-sand-400">{t.prices.longPress}</Txt>
+      </View>
+
+      <View className="mt-3 gap-2.5">
         {list.length === 0 && <EmptyState icon="magnify-close" title={t.prices.empty} />}
         {list.map((p, i) => {
           const { quote, fallback } = priceOf(p.id, market);
           const hist = demoHistory(p, market, 30);
           const ch = changePct(hist, 7);
-          const color = ch > 0.5 ? '#E11D48' : ch < -0.5 ? '#059669' : '#A8A397';
+          const color = ch > 0.5 ? SEMANTIC.up : ch < -0.5 ? SEMANTIC.down : SEMANTIC.flat;
           return (
             <MView key={p.id} entering={i < 12 ? enter(i + 3) : FadeIn} layout={LinearTransition.springify().damping(20)}>
               <ProductRow
                 product={p}
                 onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}
+                onLongPress={() => { haptic('medium'); router.push({ pathname: '/adjust', params: { id: p.id } }); }}
                 sub={`${t.categories[p.cat]} · /${unitLabel(p.unit, locale)}`}
                 badges={
-                  fallback ? <Badge label={`≈ ${t.prices.otherMarket}`} tone="amber" />
+                  quote?.basis === 'manual' ? <Badge label={t.prices.mine} tone="brand" icon="pencil" />
+                  : fallback ? <Badge label={`≈ ${t.prices.otherMarket}`} tone="amber" />
                   : quote?.stale ? <Badge label={t.prices.stale} tone="amber" />
                   : quote?.basis === 'override' ? <Badge label={t.prices.override} tone="blue" />
                   : quote?.basis === 'national' ? <Badge label={t.prices.national} tone="gray" /> : undefined

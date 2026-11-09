@@ -4,6 +4,7 @@ import { FlatList, View } from 'react-native';
 import { WILAYAS } from '../data/catalog';
 import { useT } from '../i18n';
 import { useApp } from '../store/app';
+import { useTheme } from '../theme';
 import { Field, Icon } from '../ui/kit';
 import { haptic, PressScale } from '../ui/motion';
 import { Column, ModalHeader } from '../ui/Screen';
@@ -13,6 +14,7 @@ export default function WilayaScreen() {
   const { t, row, rtl } = useT();
   const current = useApp((s) => s.settings.wilaya);
   const setSettings = useApp((s) => s.setSettings);
+  const c = useTheme();
   const [q, setQ] = useState('');
   const s = q.trim().toLowerCase();
   const list = WILAYAS.filter((w) => !s || `${w.fr} ${w.ar} ${w.code}`.toLowerCase().includes(s)).sort((a, b) => a.code - b.code);
@@ -39,7 +41,7 @@ export default function WilayaScreen() {
                 <Txt className="text-xs text-sand-500">{rtl ? w.fr : w.ar}</Txt>
               </View>
               {w.climate === 'sahara' && <Icon name="weather-sunny" size={18} color="#F59E0B" />}
-              {active && <Icon name="check-circle" size={22} color="#059669" />}
+              {active && <Icon name="check-circle" size={22} color={c[600]} />}
             </PressScale>
           );
         }}

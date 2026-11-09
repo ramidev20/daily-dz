@@ -4,6 +4,7 @@ import { TextInput, View, type TextInputProps, type ViewProps } from 'react-nati
 import { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { IconName } from '../data/types';
 import { useT } from '../i18n';
+import { useTheme } from '../theme';
 import { MView, PressScale } from './motion';
 import { FONT, Txt } from './Txt';
 
@@ -48,7 +49,8 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 }
 
 const TONES = {
-  green: 'bg-brand-50 text-brand-800',
+  brand: 'bg-brand-50 text-brand-800',
+  green: 'bg-green-50 text-green-800',
   red: 'bg-rose-50 text-rose-700',
   amber: 'bg-amber-50 text-amber-800',
   blue: 'bg-sky-50 text-sky-800',
@@ -58,8 +60,9 @@ const TONES = {
 
 export function Badge({ label, tone = 'gray', icon }: { label: string; tone?: keyof typeof TONES; icon?: IconName }) {
   const { row } = useT();
+  const c = useTheme();
   const [bg, fg] = TONES[tone].split(' ') as [string, string];
-  const iconColor = { green: '#065F46', red: '#BE123C', amber: '#92400E', blue: '#075985', gray: '#57534A', white: '#FFFFFF' }[tone];
+  const iconColor = { brand: c[800], green: '#166534', red: '#BE123C', amber: '#92400E', blue: '#075985', gray: '#57534A', white: '#FFFFFF' }[tone];
   return (
     <View className={`${row} items-center gap-1 self-start rounded-full px-2 py-0.5 ${bg}`}>
       {icon && <Icon name={icon} size={12} color={iconColor} />}
@@ -79,8 +82,10 @@ export function Chip({ label, icon, active, onPress }: { label: string; icon?: I
   );
 }
 
-export function ProgressBar({ value, color = '#10B981', track = '#E9E7DF', height = 8 }: { value: number; color?: string; track?: string; height?: number }) {
+export function ProgressBar({ value, color, track = '#E9E7DF', height = 8 }: { value: number; color?: string; track?: string; height?: number }) {
   const { rtl } = useT();
+  const c = useTheme();
+  color ??= c[500];
   const w = useSharedValue(0);
   useEffect(() => {
     w.value = withTiming(Math.max(0, Math.min(1, value)) * 100, { duration: 700, easing: Easing.out(Easing.cubic) });
@@ -109,6 +114,7 @@ export function Field({ icon, className = '', style, ...rest }: TextInputProps &
 
 export function Stepper({ onMinus, onPlus, canMinus, label, dark }: { onMinus: () => void; onPlus: () => void; canMinus: boolean; label?: ReactNode; dark?: boolean }) {
   const { row } = useT();
+  const c = useTheme();
   const btn = 'h-9 w-9 items-center justify-center rounded-full';
   return (
     <View className={`${row} items-center gap-2`}>
@@ -118,17 +124,18 @@ export function Stepper({ onMinus, onPlus, canMinus, label, dark }: { onMinus: (
       </PressScale>
       {label}
       <PressScale onPress={onPlus} hitSlop={6} accessibilityLabel="+" scaleTo={0.85} className={`${btn} ${dark ? 'bg-white' : 'bg-brand-800'}`}>
-        <Icon name="plus" size={18} color={dark ? '#065F46' : '#FFFFFF'} />
+        <Icon name="plus" size={18} color={dark ? c[800] : '#FFFFFF'} />
       </PressScale>
     </View>
   );
 }
 
 export function EmptyState({ icon, title, sub, action, onAction }: { icon: IconName; title: string; sub?: string; action?: string; onAction?: () => void }) {
+  const c = useTheme();
   return (
     <View className="items-center px-6 py-10">
       <View className="mb-4 h-20 w-20 items-center justify-center rounded-full bg-brand-50">
-        <Icon name={icon} size={38} color="#047857" />
+        <Icon name={icon} size={38} color={c[700]} />
       </View>
       <Txt weight="bold" align="center" className="text-lg text-sand-900">{title}</Txt>
       {sub && <Txt align="center" className="mt-1 text-sm text-sand-500">{sub}</Txt>}
@@ -145,11 +152,12 @@ export function Button({ label, icon, onPress, variant = 'primary', disabled, cl
   label: string; icon?: IconName; onPress: () => void; variant?: 'primary' | 'ghost' | 'danger' | 'light'; disabled?: boolean; className?: string;
 }) {
   const { row } = useT();
+  const c = useTheme();
   const styles = {
     primary: ['bg-brand-800', 'text-white', '#FFFFFF'],
     ghost: ['bg-sand-100', 'text-sand-800', '#29271F'],
     danger: ['bg-rose-50', 'text-rose-700', '#BE123C'],
-    light: ['bg-white', 'text-brand-800', '#065F46'],
+    light: ['bg-white', 'text-brand-800', c[800]],
   }[variant];
   return (
     <PressScale onPress={onPress} disabled={disabled} feedback={variant === 'primary' ? 'medium' : 'light'}
