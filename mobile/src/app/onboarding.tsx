@@ -7,13 +7,13 @@ import {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../data/types';
-import { useT } from '../i18n';
+import { LANGUAGES, useT } from '../i18n';
+import { useMoney } from '../lib/money';
 import { useApp } from '../store/app';
 import { useTheme } from '../theme';
 import { Button, Icon } from '../ui/kit';
 import { haptic, MView, PressScale, SPRING } from '../ui/motion';
-import { Segmented } from '../ui/Segmented';
-import { FONT, Txt } from '../ui/Txt';
+import { Txt, useFont } from '../ui/Txt';
 
 const SLIDES: { icon: IconName; accent: string; orbit: IconName[] }[] = [
   { icon: 'tag-multiple', accent: '#FFFFFF', orbit: ['storefront-outline', 'cart-outline', 'trending-down'] },
@@ -67,6 +67,9 @@ export default function Onboarding() {
   const setSettings = useApp((s) => s.setSettings);
   const setProfile = useApp((s) => s.setProfile);
   const c = useTheme();
+  const money = useMoney();
+  const font = useFont();
+  const lang = LANGUAGES.find((l) => l.id === locale);
   const [i, setI] = useState(0);
   const last = i === SLIDES.length - 1;
   const slide = t.onboarding.slides[i]!;
@@ -81,9 +84,18 @@ export default function Onboarding() {
     <LinearGradient colors={[c[950], c[900], c[700]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
       <View style={{ flex: 1, paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 20), paddingHorizontal: 24, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View className={`${row} items-center justify-between gap-4`}>
-          <View className="w-52">
-            <Segmented dark value={locale} onChange={(l) => setSettings({ locale: l })}
-              options={[{ value: 'fr', label: 'Français' }, { value: 'ar', label: 'العربية' }]} />
+          <View className={`${row} gap-2`}>
+            <PressScale onPress={() => router.push('/language')} feedback="select" accessibilityLabel={t.language.title}
+              className={`${row} items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-2`}>
+              <Icon name="translate" size={16} color="#FFFFFF" />
+              <Txt weight="semibold" className="text-sm text-white" style={{ fontFamily: undefined }}>{lang?.flag} {lang?.name}</Txt>
+              <Icon name="chevron-down" size={16} color={c[100]} />
+            </PressScale>
+            <PressScale onPress={() => router.push('/currency')} feedback="select" accessibilityLabel={t.currency.title}
+              className={`${row} items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-2`}>
+              <Txt weight="semibold" className="text-sm text-white">{money.currency.flag} {money.currency.code}</Txt>
+              <Icon name="chevron-down" size={16} color={c[100]} />
+            </PressScale>
           </View>
           {!last && (
             <PressScale onPress={() => setI(SLIDES.length - 1)} feedback="select" hitSlop={10}>
@@ -104,7 +116,7 @@ export default function Onboarding() {
                 <Icon name="account-outline" size={20} color={c[200]} />
                 <TextInput value={name} onChangeText={(n) => setProfile({ name: n })} placeholder={t.onboarding.namePh}
                   placeholderTextColor="rgba(255,255,255,0.5)" returnKeyType="done" onSubmitEditing={finish}
-                  style={{ flex: 1, color: '#FFFFFF', fontSize: 16, fontFamily: FONT.semibold, paddingVertical: 14, textAlign: rtl ? 'right' : 'left' }} />
+                  style={{ flex: 1, color: '#FFFFFF', fontSize: 16, ...font('semibold'), paddingVertical: 14, textAlign: rtl ? 'right' : 'left' }} />
               </View>
             </MView>
           )}

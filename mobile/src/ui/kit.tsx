@@ -6,7 +6,7 @@ import type { IconName } from '../data/types';
 import { useT } from '../i18n';
 import { useTheme } from '../theme';
 import { MView, PressScale } from './motion';
-import { FONT, Txt } from './Txt';
+import { Txt, useFont } from './Txt';
 
 export const SHADOW = { boxShadow: '0px 1px 2px rgba(26,25,20,0.04), 0px 6px 20px rgba(26,25,20,0.06)' } as const;
 
@@ -98,16 +98,18 @@ export function ProgressBar({ value, color, track = '#E9E7DF', height = 8 }: { v
   );
 }
 
-export function Field({ icon, className = '', style, ...rest }: TextInputProps & { icon?: IconName; className?: string }) {
+export function Field({ icon, className = '', style, suffix, ...rest }: TextInputProps & { icon?: IconName; className?: string; suffix?: string }) {
   const { rtl, row } = useT();
+  const font = useFont();
   return (
     <View className={`${row} items-center gap-2 rounded-2xl border border-sand-200 bg-white px-4 ${className}`}>
       {icon && <Icon name={icon} size={20} color="#A8A397" />}
       <TextInput
         placeholderTextColor="#A8A397"
         {...rest}
-        style={[{ flex: 1, paddingVertical: 12, fontSize: 16, fontFamily: FONT.medium, color: '#1A1914', textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }, style]}
+        style={[{ flex: 1, paddingVertical: 12, fontSize: 16, ...font('medium'), color: '#1A1914', textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }, style]}
       />
+      {suffix && <Txt weight="semibold" className="text-sm text-sand-500">{suffix}</Txt>}
     </View>
   );
 }

@@ -1,26 +1,32 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { FadeOutLeft, LinearTransition, ZoomIn } from 'react-native-reanimated';
-import { PRODUCT_BY_ID, PRODUCTS } from '../../data/catalog';
-import { usePriceOf } from '../../data/prices';
-import { useT } from '../../i18n';
-import { macroTargets, proteinValue, totalsOf } from '../../lib/calc';
-import { CURRENCY, formatDzd, formatQty, unitLabel } from '../../lib/format';
-import { useApp, useToast } from '../../store/app';
-import { SEMANTIC, useTheme } from '../../theme';
-import { Badge, Card, EmptyState, Icon, ProgressBar, SectionTitle, SHADOW, Stepper } from '../../ui/kit';
-import { enter, haptic, MView, PressScale } from '../../ui/motion';
-import { ProductRow } from '../../ui/ProductRow';
-import { Ring } from '../../ui/Ring';
-import { Screen } from '../../ui/Screen';
-import { Segmented } from '../../ui/Segmented';
-import { FONT, Txt } from '../../ui/Txt';
+import { PRODUCT_BY_ID, PRODUCTS } from '../data/catalog';
+import { usePriceOf } from '../data/prices';
+import { useT } from '../i18n';
+import { macroTargets, proteinValue, totalsOf } from '../lib/calc';
+import { formatNum, formatQty, unitLabel } from '../lib/format';
+import { parseAmount, useMoney } from '../lib/money';
+import { useApp, useToast } from '../store/app';
+import { SEMANTIC, useTheme } from '../theme';
+import { Badge, Button, Card, EmptyState, Icon, ProgressBar, SectionTitle, SHADOW, Stepper } from '../ui/kit';
+import { enter, haptic, MView, PressScale } from '../ui/motion';
+import { ProductRow } from '../ui/ProductRow';
+import { Ring } from '../ui/Ring';
+import { ProfileButton } from '../ui/ProfileButton';
+import { Screen } from '../ui/Screen';
+import { Segmented } from '../ui/Segmented';
+import { Txt, useFont } from '../ui/Txt';
 
-export default function BasketScreen() {
-  const { t, row, rtl, locale, name } = useT();
+/** Basket half of the Shopping tab (see app/(tabs)/market.tsx). */
+export function BasketView({ switcher }: { switcher: ReactNode }) {
+  const { t, row, rtl, name } = useT();
+  const money = useMoney();
+  const font = useFont();
   const settings = useApp((s) => s.settings);
+  const checkoutBasket = useApp((s) => s.checkoutBasket);
   const setSettings = useApp((s) => s.setSettings);
   const profile = useApp((s) => s.profile);
   const basket = useApp((s) => s.basket);
@@ -29,34 +35,46 @@ export default function BasketScreen() {
   const toast = useToast((s) => s.show);
   const priceOf = usePriceOf();
   const c = useTheme();
-  const [budgetText, setBudgetText] = useState(String(settings.dailyBudget));
+  const [budgetText, setBudgetText] = useState(money.toInput(settings.dailyBudget));
   const [confirmClear, setConfirmClear] = useState(false);
+  // Re-sync the field when the currency (or rate) changes elsewhere
+  useEffect(() => { setBudgetText(money.toInput(settings.dailyBudget)); }, [money.currency.code, money.basePerUnit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totals = useMemo(() => totalsOf(basket, settings.market, priceOf), [basket, settings.market, priceOf]);
   const targets = macroTargets(profile);
+  // protein per "reference amount" of the user's currency (≈100 DZD, at least 1 unit)
+  const refBase = money.toBase(money.refDisplay);
   const best = useMemo(() => proteinValue(PRODUCTS, settings.market, priceOf).slice(0, 5), [settings.market, priceOf]);
   const budget = settings.dailyBudget;
   const left = budget - totals.cost;
   const ids = Object.keys(basket);
 
   const commitBudget = (v: string) => {
-    const clean = v.replace(/\D/g, '').slice(0, 7);
+    const clean = v.replace(/[^\d.,]/g, '').slice(0, 10);
     setBudgetText(clean);
-    setSettings({ dailyBudget: Number(clean) || 0 });
+    setSettings({ dailyBudget: money.toBase(parseAmount(clean)) });
+  };
+
+  const checkout = () => {
+    checkoutBasket(totals.cost, t.basket.note(ids.length));
+    haptic('success');
+    toast(t.basket.checkoutDone);
   };
 
   return (
     <Screen
-      title={t.basket.title}
-      right={ids.length > 0 && (
+      title={t.tabs.market}
+      right={<View className={`${row} items-center gap-2`}>{ids.length > 0 && (
         <PressScale
           onPress={() => { if (confirmClear) { clearBasket(); setConfirmClear(false); haptic('medium'); } else { setConfirmClear(true); setTimeout(() => setConfirmClear(false), 2500); } }}
           className={`${row} items-center gap-1 rounded-full px-3 py-2 ${confirmClear ? 'bg-rose-600' : 'bg-rose-50'}`}>
           <Icon name="trash-can-outline" size={16} color={confirmClear ? '#FFFFFF' : '#BE123C'} />
           <Txt weight="bold" className={`text-xs ${confirmClear ? 'text-white' : 'text-rose-700'}`}>{confirmClear ? t.common.tapAgain : t.basket.clear}</Txt>
         </PressScale>
-      )}
+      )}<ProfileButton /></View>}
     >
+      {switcher}
+
       {/* Budget hero */}
       <MView entering={enter(0)}>
         <LinearGradient colors={left < 0 ? ['#4C0519', '#9F1239', '#E11D48'] : [c[950], c[800], c[600]]}
@@ -67,11 +85,11 @@ export default function BasketScreen() {
               <TextInput
                 value={budgetText}
                 onChangeText={commitBudget}
-                keyboardType="number-pad"
+                keyboardType="decimal-pad"
                 accessibilityLabel={t.basket.budget}
-                style={{ minWidth: 64, paddingVertical: 6, color: '#FFFFFF', fontSize: 18, fontFamily: FONT.black, textAlign: rtl ? 'left' : 'right' }}
+                style={{ minWidth: 64, paddingVertical: 6, color: '#FFFFFF', fontSize: 18, ...font('black'), textAlign: rtl ? 'left' : 'right' }}
               />
-              <Txt weight="semibold" className="ms-1 text-sm text-white/80">{CURRENCY[locale]}</Txt>
+              <Txt weight="semibold" className="ms-1 text-sm text-white/80">{money.symbol}</Txt>
             </View>
           </View>
           <View className="mt-4">
@@ -81,12 +99,12 @@ export default function BasketScreen() {
             <View>
               <Txt className="text-xs text-white/70">{t.basket.spent}</Txt>
               <MView key={`c${totals.cost}`} entering={ZoomIn.duration(220)}>
-                <Txt weight="black" className="text-[28px] leading-10 text-white">{formatDzd(totals.cost, locale)}</Txt>
+                <Txt weight="black" className="text-[28px] leading-10 text-white">{money.fmt(totals.cost)}</Txt>
               </MView>
             </View>
             <View className={rtl ? 'items-start' : 'items-end'}>
               <Txt className="text-xs text-white/70">{left < 0 ? t.basket.over : t.basket.left}</Txt>
-              <Txt weight="black" className="text-[28px] leading-10 text-white">{formatDzd(Math.abs(left), locale)}</Txt>
+              <Txt weight="black" className="text-[28px] leading-10 text-white">{money.fmt(Math.abs(left))}</Txt>
             </View>
           </View>
         </LinearGradient>
@@ -131,8 +149,8 @@ export default function BasketScreen() {
                 <Icon name="plus-circle" size={20} color={c[800]} />
               </View>
               <Txt weight="bold" numberOfLines={1} className="mt-2 text-sm text-brand-900">{name(product)}</Txt>
-              <Txt weight="black" className="text-lg text-brand-800">{value.toFixed(1)}</Txt>
-              <Txt className="text-[10px] text-brand-700">{t.basket.per100}</Txt>
+              <Txt weight="black" className="text-lg text-brand-800">{formatNum((value * refBase) / 100, t)}</Txt>
+              <Txt className="text-[10px] text-brand-700">{t.basket.proteinPer(money.fmtDisplay(money.refDisplay))}</Txt>
             </PressScale>
           </MView>
         ))}
@@ -154,10 +172,10 @@ export default function BasketScreen() {
                 <ProductRow
                   product={p}
                   onPress={() => router.push({ pathname: '/product/[id]', params: { id } })}
-                  sub={`${formatQty(q, p.unit, locale)} · ${quote ? formatDzd(quote.dzd, locale) : '—'}/${unitLabel(p.unit, locale)}`}
+                  sub={`${formatQty(q, p.unit, t)} · ${quote ? money.fmt(quote.dzd) : '—'}/${unitLabel(p.unit, t)}`}
                   badges={
                     <View className={`${row} items-center gap-2`}>
-                      <Txt weight="black" className="text-sm text-brand-800">{quote ? formatDzd(quote.dzd * q, locale) : '—'}</Txt>
+                      <Txt weight="black" className="text-sm text-brand-800">{quote ? money.fmt(quote.dzd * q) : '—'}</Txt>
                       {quote?.basis === 'manual' && <Badge label={t.prices.mine} tone="brand" icon="pencil" />}
                       {fallback && <Badge label={`≈ ${t.prices.otherMarket}`} tone="amber" />}
                     </View>
@@ -167,6 +185,9 @@ export default function BasketScreen() {
               </MView>
             );
           })}
+          <MView entering={enter(2)} layout={LinearTransition.springify()} className="mt-3">
+            <Button label={`${t.basket.checkout} · ${money.fmt(totals.cost)}`} icon="basket-check-outline" onPress={checkout} />
+          </MView>
         </View>
       )}
     </Screen>

@@ -1,31 +1,44 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { FadeIn, LinearTransition } from 'react-native-reanimated';
-import { CATEGORIES, PRODUCT_BY_ID, PRODUCTS, REFERENCE_BASKET, WILAYA_BY_CODE } from '../../data/catalog';
-import { changePct, demoHistory, usePriceOf, usePrices } from '../../data/prices';
-import type { Category, PricePoint } from '../../data/types';
-import { useT } from '../../i18n';
-import { totalsOf } from '../../lib/calc';
-import { formatDzd, formatPct, unitLabel } from '../../lib/format';
-import { useApp } from '../../store/app';
-import { SEMANTIC, useTheme } from '../../theme';
-import { AreaChart, Sparkline } from '../../ui/Charts';
-import { Badge, Chip, EmptyState, Field, Icon, SHADOW } from '../../ui/kit';
-import { enter, haptic, MView, PressScale } from '../../ui/motion';
-import { ProductRow } from '../../ui/ProductRow';
-import { Screen } from '../../ui/Screen';
-import { Segmented } from '../../ui/Segmented';
-import { SourceBadge } from '../../ui/SourceBadge';
-import { Txt } from '../../ui/Txt';
+import { CATEGORIES, PRODUCT_BY_ID, PRODUCTS, REFERENCE_BASKET } from '../data/catalog';
+import { changePct, demoHistory, usePriceOf, usePrices } from '../data/prices';
+import type { Category, PricePoint } from '../data/types';
+import { useT } from '../i18n';
+import { totalsOf } from '../lib/calc';
+import { formatPct, unitLabel } from '../lib/format';
+import { useMoney } from '../lib/money';
+import { productSearchText } from '../i18n';
+import { useApp } from '../store/app';
+import { SEMANTIC, useTheme } from '../theme';
+import { AreaChart, Sparkline } from '../ui/Charts';
+import { Badge, Chip, EmptyState, Field, Icon, SHADOW } from '../ui/kit';
+import { enter, haptic, MView, PressScale } from '../ui/motion';
+import { ProductRow } from '../ui/ProductRow';
+import { Screen } from '../ui/Screen';
+import { Segmented } from '../ui/Segmented';
+import { ProfileButton } from '../ui/ProfileButton';
+import { SourceBadge } from '../ui/SourceBadge';
+import { Txt } from '../ui/Txt';
 
-export default function PricesScreen() {
-  const { t, row, rtl, locale } = useT();
+/** Prices half of the Shopping tab (see app/(tabs)/market.tsx). */
+export function PricesView({ switcher }: { switcher: ReactNode }) {
+  const { t, row, rtl } = useT();
   const status = usePrices((s) => s.status);
   const c = useTheme();
   const market = useApp((s) => s.settings.market);
-  const wilaya = useApp((s) => s.settings.wilaya);
+  const money = useMoney();
+  const loadPrices = usePrices((s) => s.load);
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    haptic('light');
+    await Promise.all([loadPrices(), new Promise((r) => setTimeout(r, 600))]);
+    setRefreshing(false);
+  };
+  const currency = money.currency;
   const setSettings = useApp((s) => s.setSettings);
   const priceOf = usePriceOf();
   const [q, setQ] = useState('');
@@ -46,23 +59,25 @@ export default function PricesScreen() {
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return PRODUCTS.filter((p) => (cat === 'all' || p.cat === cat) &&
-      (!s || `${p.nameFr} ${p.nameAr} ${p.id}`.toLowerCase().includes(s)));
+      (!s || productSearchText(p).includes(s)));
   }, [q, cat]);
 
-  const w = WILAYA_BY_CODE[wilaya];
 
   return (
     <Screen
-      title={t.prices.title}
+      title={t.tabs.market}
       subtitle={
-        <PressScale onPress={() => router.push('/wilaya')} feedback="select" className={`${row} items-center gap-1.5 self-start`}>
-          <Icon name="map-marker" size={15} color={c[700]} />
-          <Txt weight="semibold" className="text-sm text-brand-700">{w ? (rtl ? w.ar : w.fr) : wilaya}</Txt>
+        <PressScale onPress={() => router.push('/currency')} feedback="select" className={`${row} items-center gap-1.5 self-start`}>
+          <Txt className="text-sm">{currency.flag}</Txt>
+          <Txt weight="semibold" className="text-sm text-brand-700">{currency.code} · {money.symbol}</Txt>
           <Icon name="chevron-down" size={16} color={c[700]} />
         </PressScale>
       }
-      right={<SourceBadge />}
+      right={<View className={`${row} items-center gap-2`}><SourceBadge /><ProfileButton /></View>}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c[600]} colors={[c[600]]} />}
     >
+      {switcher}
+
       {/* Index card */}
       <MView entering={enter(0)}>
         <LinearGradient colors={['#1A1914', '#29271F', '#3F3C35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
@@ -72,10 +87,10 @@ export default function PricesScreen() {
               <Txt weight="bold" className="text-base text-white">{t.prices.indexTitle}</Txt>
               <Txt className="text-xs text-sand-300">{t.prices.indexSub}</Txt>
             </View>
-            <Badge label={`${formatPct(index.change)} ${t.prices.vs30}`} tone={index.change > 0.5 ? 'red' : index.change < -0.5 ? 'green' : 'gray'}
+            <Badge label={`${formatPct(index.change, t)} ${t.prices.vs30}`} tone={index.change > 0.5 ? 'red' : index.change < -0.5 ? 'green' : 'gray'}
               icon={index.change >= 0 ? 'trending-up' : 'trending-down'} />
           </View>
-          <Txt weight="black" className="mt-2 text-[34px] leading-[46px] text-white">{formatDzd(index.now, locale)}</Txt>
+          <Txt weight="black" className="mt-2 text-[34px] leading-[46px] text-white">{money.fmt(index.now)}</Txt>
           <View className="mt-1">
             <AreaChart data={index.series} height={92} color={c[300]} id="index" />
           </View>
@@ -116,7 +131,7 @@ export default function PricesScreen() {
                 product={p}
                 onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}
                 onLongPress={() => { haptic('medium'); router.push({ pathname: '/adjust', params: { id: p.id } }); }}
-                sub={`${t.categories[p.cat]} · /${unitLabel(p.unit, locale)}`}
+                sub={`${t.categories[p.cat]} · /${unitLabel(p.unit, t)}`}
                 badges={
                   quote?.basis === 'manual' ? <Badge label={t.prices.mine} tone="brand" icon="pencil" />
                   : fallback ? <Badge label={`≈ ${t.prices.otherMarket}`} tone="amber" />
@@ -128,8 +143,8 @@ export default function PricesScreen() {
                   <View className={`${row} items-center gap-3`}>
                     <Sparkline data={hist} color={color} width={56} height={26} />
                     <View className="min-w-[76px] items-end" style={rtl ? { alignItems: 'flex-start' } : undefined}>
-                      <Txt weight="black" className="text-[15px] text-sand-900">{quote ? formatDzd(quote.dzd, locale) : '—'}</Txt>
-                      <Txt weight="semibold" className="text-[11px]" style={{ color }}>{formatPct(ch)} · {t.prices.week}</Txt>
+                      <Txt weight="black" className="text-[15px] text-sand-900">{quote ? money.fmt(quote.dzd) : '—'}</Txt>
+                      <Txt weight="semibold" className="text-[11px]" style={{ color }}>{formatPct(ch, t)} · {t.prices.week}</Txt>
                     </View>
                   </View>
                 }

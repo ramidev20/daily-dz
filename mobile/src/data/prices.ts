@@ -62,7 +62,7 @@ type LiveEntry = Partial<Record<Market, PriceQuote>> & { productId?: number };
 interface PriceState {
   status: 'demo' | 'loading' | 'live' | 'error';
   live: Record<string, LiveEntry>;
-  load: (wilaya: number) => Promise<void>;
+  load: () => Promise<void>;
 }
 
 type ApiPrice = { productId: number; slug: string; priceDzd: number | null; basis: PriceQuote['basis']; isStale: boolean };
@@ -70,12 +70,12 @@ type ApiPrice = { productId: number; slug: string; priceDzd: number | null; basi
 export const usePrices = create<PriceState>((set) => ({
   status: API_URL ? 'loading' : 'demo',
   live: {},
-  async load(wilaya) {
+  async load() {
     if (!API_URL) return;
     set({ status: 'loading' });
     try {
       const get = async (m: Market) => {
-        const r = await fetch(`${API_URL.replace(/\/$/, '')}/v1/prices?wilaya=${wilaya}&market=${m}`);
+        const r = await fetch(`${API_URL.replace(/\/$/, '')}/v1/prices?market=${m}`);
         if (!r.ok) throw new Error(String(r.status));
         return (await r.json()) as ApiPrice[];
       };

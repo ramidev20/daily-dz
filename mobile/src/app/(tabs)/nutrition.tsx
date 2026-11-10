@@ -6,19 +6,22 @@ import { PRODUCT_BY_ID, PRODUCTS, RECIPES, type Recipe } from '../../data/catalo
 import { usePriceOf } from '../../data/prices';
 import { useT } from '../../i18n';
 import { macroTargets, proteinValue, totalsOf, type PriceOf } from '../../lib/calc';
-import { formatDzd, formatQty } from '../../lib/format';
+import { formatNum, formatQty } from '../../lib/format';
+import { useMoney } from '../../lib/money';
 import { useApp, useToast } from '../../store/app';
 import { SEMANTIC, useTheme } from '../../theme';
 import { GrowBar } from '../../ui/Charts';
 import { Badge, Button, Card, Icon, IconBubble, SectionTitle } from '../../ui/kit';
 import { enter, haptic, MView, PressScale, SPRING } from '../../ui/motion';
+import { ProfileButton } from '../../ui/ProfileButton';
 import { Ring } from '../../ui/Ring';
 import { Screen } from '../../ui/Screen';
 import { Segmented } from '../../ui/Segmented';
 import { Txt } from '../../ui/Txt';
 
 export default function NutritionScreen() {
-  const { t, row, locale } = useT();
+  const { t, row, name } = useT();
+  const money = useMoney();
   const profile = useApp((s) => s.profile);
   const setProfile = useApp((s) => s.setProfile);
   const market = useApp((s) => s.settings.market);
@@ -29,7 +32,7 @@ export default function NutritionScreen() {
   const top = board[0]?.value ?? 1;
 
   return (
-    <Screen title={t.nutrition.title}>
+    <Screen title={t.nutrition.title} right={<ProfileButton />}>
       <MView entering={enter(0)}>
         <Card>
           <Txt weight="bold" className="mb-3 text-base text-sand-900">{t.nutrition.targets}</Txt>
@@ -43,7 +46,7 @@ export default function NutritionScreen() {
             <Ring size={124} stroke={12} progress={1} color={SEMANTIC.kcal} track="#FFEDD5">
               <MView key={targets.kcal} entering={FadeIn.duration(300)} className="items-center">
                 <Txt weight="black" align="center" className="text-[26px] leading-8 text-sand-900">{targets.kcal}</Txt>
-                <Txt align="center" className="text-xs text-sand-500">kcal / j</Txt>
+                <Txt align="center" className="text-xs text-sand-500">{t.nutrition.perDay}</Txt>
               </MView>
             </Ring>
             <View className="flex-1 gap-3">
@@ -77,16 +80,16 @@ export default function NutritionScreen() {
       <SectionTitle title={t.nutrition.leaderboard} />
       <MView entering={enter(2)}>
         <Card className="gap-3.5">
-          <Txt className="text-xs text-sand-500">{t.nutrition.leaderboardSub}</Txt>
+          <Txt className="text-xs text-sand-500">{t.nutrition.leaderboardSub} · {t.basket.proteinPer(money.fmtDisplay(money.refDisplay))}</Txt>
           {board.map(({ product, value }, i) => (
             <PressScale key={product.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })} feedback={false} scaleTo={0.98} className="gap-1.5">
               <View className={`${row} items-center justify-between gap-2`}>
                 <View className={`${row} flex-1 items-center gap-2`}>
                   <Txt weight="black" className="w-5 text-sm text-sand-400">{i + 1}</Txt>
                   <Icon name={product.icon} size={18} color={c[700]} />
-                  <Txt weight="semibold" numberOfLines={1} className="flex-1 text-sm text-sand-800">{locale === 'ar' ? product.nameAr : product.nameFr}</Txt>
+                  <Txt weight="semibold" numberOfLines={1} className="flex-1 text-sm text-sand-800">{name(product)}</Txt>
                 </View>
-                <Txt weight="black" className="text-sm text-brand-800">{value.toFixed(1)} g</Txt>
+                <Txt weight="black" className="text-sm text-brand-800">{formatNum((value * money.toBase(money.refDisplay)) / 100, t)} {t.units.g}</Txt>
               </View>
               <GrowBar value={value / top} color={i === 0 ? c[600] : c[300]} delay={150 + i * 90} />
             </PressScale>
@@ -103,6 +106,7 @@ function RecipeCard({ recipe, priceOf, market }: { recipe: Recipe; priceOf: Pric
   const toast = useToast((s) => s.show);
   const [open, setOpen] = useState(false);
   const c = useTheme();
+  const money = useMoney();
   const tot = totalsOf(recipe.items, market, priceOf);
   const n = recipe.portions;
   const rot = useSharedValue(0);
@@ -117,7 +121,7 @@ function RecipeCard({ recipe, priceOf, market }: { recipe: Recipe; priceOf: Pric
           <Txt weight="bold" numberOfLines={1} className="text-base text-sand-900">{t.nutrition.recipes[recipe.id]}</Txt>
           <View className={`${row} mt-0.5 items-center gap-2`}>
             <Badge label={t.nutrition.portions(n)} tone="gray" icon="silverware-fork-knife" />
-            <Txt weight="semibold" className="text-xs text-sand-500">{formatDzd(tot.cost, locale)}</Txt>
+            <Txt weight="semibold" className="text-xs text-sand-500">{money.fmt(tot.cost)}</Txt>
           </View>
         </View>
         <MView style={chevron}><Icon name="chevron-down" size={24} color="#A8A397" /></MView>
@@ -125,9 +129,9 @@ function RecipeCard({ recipe, priceOf, market }: { recipe: Recipe; priceOf: Pric
 
       <View className={`${row} mt-4 gap-2`}>
         {([
-          [formatDzd(tot.cost / n, locale), t.nutrition.perPortion, 'cash', c[700]],
+          [money.fmt(tot.cost / n), t.nutrition.perPortion, 'cash', c[700]],
           [`${Math.round(tot.kcal / n)}`, 'kcal', 'fire', SEMANTIC.kcal],
-          [`${Math.round(tot.protein / n)} g`, t.nutrition.protein, 'arm-flex', SEMANTIC.protein],
+          [`${Math.round(tot.protein / n)} ${t.units.g}`, t.nutrition.protein, 'arm-flex', SEMANTIC.protein],
         ] as const).map(([v, label, icon, color]) => (
           <View key={label} className="flex-1 items-center rounded-2xl bg-sand-50 py-2.5">
             <Icon name={icon} size={18} color={color} />
@@ -147,8 +151,8 @@ function RecipeCard({ recipe, priceOf, market }: { recipe: Recipe; priceOf: Pric
               <View key={id} className={`${row} items-center gap-2.5`}>
                 <Icon name={p.icon} size={18} color="#78746A" />
                 <Txt className="flex-1 text-sm text-sand-700">{name(p)}</Txt>
-                <Txt weight="semibold" className="text-sm text-sand-500">{formatQty(q, p.unit, locale)}</Txt>
-                <Txt weight="bold" className="w-20 text-sm text-sand-900" align="end">{quote ? formatDzd(quote.dzd * q, locale) : '—'}</Txt>
+                <Txt weight="semibold" className="text-sm text-sand-500">{formatQty(q, p.unit, t)}</Txt>
+                <Txt weight="bold" className="w-20 text-sm text-sand-900" align="end">{quote ? money.fmt(quote.dzd * q) : '—'}</Txt>
               </View>
             );
           })}

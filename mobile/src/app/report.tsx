@@ -6,7 +6,8 @@ import { CAT_COLORS, PRODUCT_BY_ID } from '../data/catalog';
 import { usePriceOf } from '../data/prices';
 import type { Market } from '../data/types';
 import { useT } from '../i18n';
-import { CURRENCY, formatDzd, unitLabel } from '../lib/format';
+import { unitLabel } from '../lib/format';
+import { parseAmount, useMoney } from '../lib/money';
 import { useApp, useToast } from '../store/app';
 import { useTheme } from '../theme';
 import { Badge, Button, Card, Field, Icon, IconBubble } from '../ui/kit';
@@ -15,12 +16,11 @@ import { Column, ModalHeader } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 import { Txt } from '../ui/Txt';
 
-const num = (s: string) => Number(s.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
-
 export default function ReportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const product = PRODUCT_BY_ID[id ?? ''];
-  const { t, row, locale, name } = useT();
+  const { t, row, name } = useT();
+  const money = useMoney();
   const defaultMarket = useApp((s) => s.settings.market);
   const reports = useApp((s) => s.reports);
   const addReport = useApp((s) => s.addReport);
@@ -35,14 +35,15 @@ export default function ReportScreen() {
 
   if (!product) return <View className="flex-1 bg-sand-100"><ModalHeader title={t.report.title} /></View>;
 
-  const p = num(price);
-  const q = num(qty);
+  // typed in the display currency → stored in base
+  const p = money.toBase(parseAmount(price));
+  const q = parseAmount(qty);
   const unitPrice = p && q ? p / q : 0;
   const ref = priceOf(product.id, market).quote?.dzd;
   const far = !!(unitPrice && ref && (unitPrice > ref * 3 || unitPrice < ref / 3));
   const mine = reports.filter((r) => r.productId === product.id).slice(0, 5);
   const [bg, fg] = CAT_COLORS[product.cat];
-  const unit = unitLabel(product.unit, locale);
+  const unit = unitLabel(product.unit, t);
 
   const submit = () => {
     addReport({ productId: product.id, market, priceDzd: p, quantity: q });
@@ -71,8 +72,8 @@ export default function ReportScreen() {
 
           <View className={`${row} mt-5 gap-3`}>
             <View className="flex-[3]">
-              <Txt weight="bold" className="mb-2 text-sm text-sand-700">{t.report.price} ({CURRENCY[locale]})</Txt>
-              <Field value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={ref ? String(Math.round(ref)) : '0'} icon="cash" autoFocus />
+              <Txt weight="bold" className="mb-2 text-sm text-sand-700">{t.report.price} ({money.symbol})</Txt>
+              <Field value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={ref ? money.toInput(ref) : '0'} icon="cash" autoFocus />
             </View>
             <View className="flex-[2]">
               <Txt weight="bold" className="mb-2 text-sm text-sand-700">{t.report.quantity} ({unit})</Txt>
@@ -83,7 +84,7 @@ export default function ReportScreen() {
           {unitPrice > 0 && (
             <MView entering={FadeIn} className="mt-4">
               <Card className="gap-2">
-                <Txt weight="bold" className="text-base text-sand-900">{t.report.unitPrice(formatDzd(unitPrice, locale), unit)}</Txt>
+                <Txt weight="bold" className="text-base text-sand-900">{t.report.unitPrice(money.fmt(unitPrice), unit)}</Txt>
                 {far && <Badge label={t.report.warnFar} tone="amber" icon="alert-outline" />}
               </Card>
             </MView>
@@ -103,7 +104,7 @@ export default function ReportScreen() {
               {mine.map((r) => (
                 <View key={r.id} className={`${row} justify-between border-b border-sand-200 py-2`}>
                   <Txt className="text-sm text-sand-600">{t.markets[r.market]} · {new Date(r.at).toLocaleDateString()}</Txt>
-                  <Txt weight="bold" className="text-sm text-sand-900">{formatDzd(r.priceDzd / r.quantity, locale)} / {unit}</Txt>
+                  <Txt weight="bold" className="text-sm text-sand-900">{money.fmt(r.priceDzd / r.quantity)} / {unit}</Txt>
                 </View>
               ))}
             </View>

@@ -6,7 +6,7 @@ import { BILL_META } from '../data/bills';
 import type { Bill, BillKind } from '../data/types';
 import { useT } from '../i18n';
 import { activeBills, billStatus, dueThisMonth, monthlyAverage, paidByMonth, type BillState } from '../lib/bills';
-import { formatDzd } from '../lib/format';
+import { useMoney } from '../lib/money';
 import { useApp, useToast } from '../store/app';
 import { useTheme } from '../theme';
 import { BarChart } from '../ui/Charts';
@@ -18,10 +18,11 @@ import { Txt } from '../ui/Txt';
 const QUICK: BillKind[] = ['electricity', 'water', 'internet', 'mobile', 'rent', 'insurance'];
 
 export default function BillsScreen() {
-  const { t, row, rtl, locale } = useT();
+  const { t, row, rtl } = useT();
   const c = useTheme();
   const bills = useApp((s) => s.bills);
   const payments = useApp((s) => s.payments);
+  const money = useMoney();
   const list = activeBills(bills);
   const months = paidByMonth(payments, 6);
   const groups: [BillState, Bill[]][] = (['overdue', 'soon', 'later'] as BillState[])
@@ -48,11 +49,11 @@ export default function BillsScreen() {
               <View className={`${row} justify-between`}>
                 <View>
                   <Txt className="text-xs text-white/70">{t.bills.dueThisMonth}</Txt>
-                  <Txt weight="black" className="text-[30px] leading-[42px] text-white">{formatDzd(dueThisMonth(bills), locale)}</Txt>
+                  <Txt weight="black" className="text-[30px] leading-[42px] text-white">{money.fmt(dueThisMonth(bills))}</Txt>
                 </View>
                 <View className={rtl ? 'items-start' : 'items-end'}>
                   <Txt className="text-xs text-white/70">{t.bills.monthlyAvg}</Txt>
-                  <Txt weight="black" className="text-xl text-white">{formatDzd(monthlyAverage(bills), locale)}</Txt>
+                  <Txt weight="black" className="text-xl text-white">{money.fmt(monthlyAverage(bills))}</Txt>
                   {overdueCount > 0 && <View className="mt-1"><Badge label={t.today.billsOverdue(overdueCount)} tone="red" icon="alert-circle-outline" /></View>}
                 </View>
               </View>
@@ -97,11 +98,11 @@ export default function BillsScreen() {
               ) : (
                 <>
                   <BarChart
-                    values={months.map((m) => m.total)}
-                    labels={months.map((m) => t.months[m.month]!.slice(0, 3))}
+                    values={months.map((m) => money.fromBase(m.total))}
+                    labels={months.map((m) => t.monthsShort[m.month]!)}
                     color={c[600]}
                     highlight={months.length - 1}
-                    renderValue={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v)))}
+                    renderValue={(v) => money.fmtDisplay(v, { compact: true })}
                   />
                   <View className="mt-4 gap-2">
                     {payments.slice(0, 6).map((p) => (
@@ -109,7 +110,7 @@ export default function BillsScreen() {
                         <Icon name={BILL_META[p.kind].icon} size={18} color={BILL_META[p.kind].color} />
                         <Txt className="flex-1 text-sm text-sand-700">{t.bills.kinds[p.kind]}</Txt>
                         <Txt className="text-xs text-sand-400">{p.paidOn}</Txt>
-                        <Txt weight="bold" className="text-sm text-sand-900">{formatDzd(p.amount, locale)}</Txt>
+                        <Txt weight="bold" className="text-sm text-sand-900">{money.fmt(p.amount)}</Txt>
                       </View>
                     ))}
                   </View>
@@ -124,9 +125,10 @@ export default function BillsScreen() {
 }
 
 function BillRow({ bill }: { bill: Bill }) {
-  const { t, row, locale } = useT();
+  const { t, row } = useT();
   const payBill = useApp((s) => s.payBill);
   const toast = useToast((s) => s.show);
+  const money = useMoney();
   const meta = BILL_META[bill.kind];
   const st = billStatus(bill);
   return (
@@ -144,7 +146,7 @@ function BillRow({ bill }: { bill: Bill }) {
         </Txt>
       </View>
       <View className="items-center gap-1.5">
-        <Txt weight="black" className="text-[15px] text-sand-900">{formatDzd(bill.amount, locale)}</Txt>
+        <Txt weight="black" className="text-[15px] text-sand-900">{money.fmt(bill.amount)}</Txt>
         <PressScale onPress={() => { payBill(bill.id); haptic('success'); toast(t.bills.paidToast); }}
           className="rounded-full bg-brand-800 px-3.5 py-1.5">
           <Txt weight="bold" className="text-xs text-white">{t.bills.pay}</Txt>

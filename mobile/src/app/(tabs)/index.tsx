@@ -5,17 +5,19 @@ import { View } from 'react-native';
 import {
   FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withSequence, withSpring, ZoomIn,
 } from 'react-native-reanimated';
-import { WILAYA_BY_CODE } from '../../data/catalog';
 import { usePriceOf } from '../../data/prices';
 import { KIND_META } from '../../data/routines';
 import type { Routine } from '../../data/types';
 import { useT } from '../../i18n';
 import { totalsOf, waterTarget } from '../../lib/calc';
 import { dayKey, isHotSeason, minutesOf, nowMinutes } from '../../lib/date';
-import { formatDzd, formatLiters } from '../../lib/format';
+import { spentByCat, sum } from '../../lib/budget';
+import { formatLiters } from '../../lib/format';
+import { useMoney } from '../../lib/money';
 import { useApp } from '../../store/app';
 import { useTheme } from '../../theme';
 import { BillsSummary } from '../../ui/BillsSummary';
+import { ProfileButton } from '../../ui/ProfileButton';
 import { QuranCard } from '../../ui/QuranCard';
 import { Badge, Card, Field, Icon, IconBubble, SectionTitle, SHADOW } from '../../ui/kit';
 import { enter, haptic, MView, PressScale, SPRING } from '../../ui/motion';
@@ -24,15 +26,18 @@ import { Screen } from '../../ui/Screen';
 import { Txt } from '../../ui/Txt';
 
 export default function TodayScreen() {
-  const { t, row, locale } = useT();
+  const { t, row } = useT();
   const profile = useApp((s) => s.profile);
   const settings = useApp((s) => s.settings);
   const routines = useApp((s) => s.routines);
   const doneMap = useApp((s) => s.done);
   const waterMap = useApp((s) => s.water);
   const basket = useApp((s) => s.basket);
+  const expenses = useApp((s) => s.expenses);
+  const payments = useApp((s) => s.payments);
   const priceOf = usePriceOf();
   const c = useTheme();
+  const money = useMoney();
 
   const now = new Date();
   const today = dayKey(now);
@@ -44,27 +49,26 @@ export default function TodayScreen() {
   );
   const doneCount = todays.filter((r) => done.includes(r.id)).length;
   const water = waterMap[today] ?? 0;
-  const wTarget = settings.waterOverrideMl ?? waterTarget(profile, WILAYA_BY_CODE[settings.wilaya], now);
+  const wTarget = settings.waterOverrideMl ?? waterTarget(profile, settings.hotClimate, now);
   const spent = totalsOf(basket, settings.market, priceOf).cost;
-  const left = settings.dailyBudget - spent;
+  // Monthly limit if set, else today's grocery budget minus the basket
+  const left = settings.monthlyBudget
+    ? settings.monthlyBudget - sum(spentByCat(expenses, payments))
+    : settings.dailyBudget - spent;
   const next = todays.find((r) => !done.includes(r.id) && minutesOf(r.time) >= nowMinutes() - 30);
 
   const habitP = todays.length ? doneCount / todays.length : 0;
   const waterP = Math.min(1, water / wTarget);
   const overall = (habitP + waterP) / 2;
 
-  const dateLabel = `${t.daysLong[now.getDay()]} ${now.getDate()} ${t.months[now.getMonth()]}`;
+  const dateLabel = t.meta.date(now);
   const title = profile.name ? `${t.today.greeting(now.getHours())}, ${profile.name}` : t.today.greeting(now.getHours());
 
   return (
     <Screen
       title={title}
       subtitle={dateLabel}
-      right={
-        <PressScale onPress={() => router.push('/profile')} className="h-12 w-12 items-center justify-center rounded-full bg-brand-800">
-          <Txt weight="black" className="text-lg text-white">{(profile.name || '·').slice(0, 1).toUpperCase()}</Txt>
-        </PressScale>
-      }
+      right={<ProfileButton size={48} />}
     >
       {/* Hero */}
       <MView entering={enter(0)}>
@@ -77,8 +81,8 @@ export default function TodayScreen() {
             <View className="flex-1 gap-3">
               <Txt weight="semibold" className="text-sm text-brand-100">{t.today.progress}</Txt>
               <HeroStat icon="check-circle-outline" label={t.today.habits} value={`${doneCount}/${todays.length}`} />
-              <HeroStat icon="water-outline" label={t.today.water} value={formatLiters(water)} />
-              <HeroStat icon="wallet-outline" label={t.today.budgetLeft} value={formatDzd(left, locale)} warn={left < 0} />
+              <HeroStat icon="water-outline" label={t.today.water} value={formatLiters(water, t)} />
+              <HeroStat icon="wallet-outline" label={settings.monthlyBudget ? t.today.budgetLeft : t.basket.left} value={money.fmt(left)} warn={left < 0} />
             </View>
           </View>
           {next && (
@@ -173,8 +177,8 @@ function WaterCard({ water, target }: { water: number; target: number }) {
               <Icon name="water" size={18} color="#2563EB" />
               <Txt weight="bold" className="text-base text-sand-900">{t.today.waterTitle}</Txt>
             </View>
-            <Txt weight="black" className="mt-1 text-[26px] leading-9 text-sand-900">{formatLiters(water)}</Txt>
-            <Txt className="text-sm text-sand-500">{t.today.waterOf(formatLiters(water), formatLiters(target))}</Txt>
+            <Txt weight="black" className="mt-1 text-[26px] leading-9 text-sand-900">{formatLiters(water, t)}</Txt>
+            <Txt className="text-sm text-sand-500">{t.today.waterOf(formatLiters(water, t), formatLiters(target, t))}</Txt>
             {reached ? (
               <MView entering={ZoomIn.springify()} className="mt-1.5"><Badge label={t.today.waterDone} tone="green" icon="check" /></MView>
             ) : isHotSeason() ? (

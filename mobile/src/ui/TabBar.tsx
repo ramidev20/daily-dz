@@ -11,12 +11,11 @@ import { Icon } from './kit';
 import { MView, PressScale, SPRING } from './motion';
 import { Txt } from './Txt';
 
-const TABS: Record<string, { icon: [IconName, IconName]; label: 'today' | 'prices' | 'basket' | 'nutrition' | 'profile' }> = {
+const TABS: Record<string, { icon: [IconName, IconName]; label: 'today' | 'nutrition' | 'market' | 'budget' }> = {
   index: { icon: ['home-variant-outline', 'home-variant'], label: 'today' },
-  prices: { icon: ['tag-outline', 'tag'], label: 'prices' },
-  basket: { icon: ['basket-outline', 'basket'], label: 'basket' },
   nutrition: { icon: ['food-apple-outline', 'food-apple'], label: 'nutrition' },
-  profile: { icon: ['account-circle-outline', 'account-circle'], label: 'profile' },
+  market: { icon: ['storefront-outline', 'storefront'], label: 'market' },
+  budget: { icon: ['wallet-outline', 'wallet'], label: 'budget' },
 };
 
 function TabIcon({ focused, icon, badge }: { focused: boolean; icon: [IconName, IconName]; badge?: number }) {
@@ -28,7 +27,7 @@ function TabIcon({ focused, icon, badge }: { focused: boolean; icon: [IconName, 
   const c = useTheme();
   return (
     <MView style={a}>
-      <Icon name={focused ? icon[1] : icon[0]} size={24} color={focused ? c[700] : '#A8A397'} />
+      <Icon name={focused ? icon[1] : icon[0]} size={23} color={focused ? c[700] : '#A8A397'} />
       {!!badge && (
         <MView key={badge} entering={ZoomIn.springify()} className="absolute -right-2.5 -top-1.5 min-w-[18px] items-center rounded-full bg-rose-500 px-1">
           <Txt weight="bold" align="center" className="text-[10px] leading-4 text-white">{badge}</Txt>
@@ -61,7 +60,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       >
         {itemW > 0 && (
           <MView className="absolute bottom-1.5 top-1.5 rounded-[22px] bg-brand-50"
-            style={[{ left: 6, width: itemW - 12 }, pill]} />
+            style={[{ left: 4, width: itemW - 8 }, pill]} />
         )}
         {routes.map((route) => {
           const meta = TABS[route.name];
@@ -80,7 +79,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               }}
               className="flex-1 items-center justify-center gap-0.5 py-1.5"
             >
-              <TabIcon focused={focused} icon={meta.icon} badge={route.name === 'basket' ? basketCount : undefined} />
+              <TabIcon focused={focused} icon={meta.icon} badge={route.name === 'market' ? basketCount : undefined} />
               <Txt weight={focused ? 'bold' : 'semibold'} align="center" numberOfLines={1}
                 className={`text-[11px] ${focused ? 'text-brand-800' : 'text-sand-400'}`}>
                 {t.tabs[meta.label]}

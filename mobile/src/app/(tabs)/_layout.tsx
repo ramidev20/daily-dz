@@ -12,10 +12,9 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: '#F5F5F0' } }}
     >
       <Tabs.Screen name="index" />
-      <Tabs.Screen name="prices" />
-      <Tabs.Screen name="basket" />
       <Tabs.Screen name="nutrition" />
-      <Tabs.Screen name="profile" />
+      <Tabs.Screen name="market" />
+      <Tabs.Screen name="budget" />
     </Tabs>
   );
 }

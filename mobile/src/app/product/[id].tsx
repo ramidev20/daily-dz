@@ -8,7 +8,8 @@ import { changePct, demoHistory, usePriceOf } from '../../data/prices';
 import type { Market } from '../../data/types';
 import { useT } from '../../i18n';
 import { macrosOf, proteinShare } from '../../lib/calc';
-import { formatDzd, formatPct, formatQty, unitLabel } from '../../lib/format';
+import { formatNum, formatPct, formatQty, unitLabel } from '../../lib/format';
+import { useMoney } from '../../lib/money';
 import { useApp, useToast } from '../../store/app';
 import { SEMANTIC, useTheme } from '../../theme';
 import { AreaChart, GrowBar } from '../../ui/Charts';
@@ -21,7 +22,8 @@ import { Txt } from '../../ui/Txt';
 export default function ProductScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const product = PRODUCT_BY_ID[id ?? ''];
-  const { t, row, rtl, locale, name } = useT();
+  const { t, row, locale, name } = useT();
+  const money = useMoney();
   const insets = useSafeAreaInsets();
   const defaultMarket = useApp((s) => s.settings.market);
   const qty = useApp((s) => (id ? s.basket[id] ?? 0 : 0));
@@ -55,9 +57,9 @@ export default function ProductScreen() {
     : null;
   const per = macrosOf(product, 1);
   const quote = priceOf(product.id, market).quote;
-  const proteinPer100 = quote ? (per.protein / quote.dzd) * 100 : 0;
-  const unit = unitLabel(product.unit, locale);
-  const otherName = rtl ? product.nameFr : product.nameAr;
+  const proteinPerRef = quote ? (per.protein / quote.dzd) * money.toBase(money.refDisplay) : 0;
+  const unit = unitLabel(product.unit, t);
+  const otherName = locale === 'fr' ? product.nameAr : product.nameFr;
 
   const add = () => {
     changeQty(product.id, product.step);
@@ -77,12 +79,12 @@ export default function ProductScreen() {
           {manual && cheaper !== m && <Badge label={t.prices.mine} tone="brand" icon="pencil" />}
         </View>
         <Txt weight="semibold" className="mt-2 text-xs text-sand-500">{t.markets[m]}</Txt>
-        <Txt weight="black" className="text-xl text-sand-900">{price ? formatDzd(price, locale) : t.product.notSold}</Txt>
+        <Txt weight="black" className="text-xl text-sand-900">{price ? money.fmt(price) : t.product.notSold}</Txt>
         {manual ? (
           <Txt weight="semibold" className="text-[11px] text-brand-700">{t.prices.mine}</Txt>
         ) : price !== null && (
           <Txt weight="semibold" className="text-[11px]" style={{ color: ch > 0.5 ? SEMANTIC.up : ch < -0.5 ? SEMANTIC.down : SEMANTIC.flat }}>
-            {formatPct(ch)} · {t.prices.week}
+            {formatPct(ch, t)} · {t.prices.week}
           </Txt>
         )}
       </PressScale>
@@ -109,7 +111,7 @@ export default function ProductScreen() {
             <Txt align="center" className="text-sm text-sand-500">{otherName} · /{unit}</Txt>
             <View className={`${row} mt-2 gap-2`}>
               <Badge label={t.categories[product.cat]} tone="gray" />
-              {product.volatility === 0 && <Badge label={t.prices.override} tone="blue" icon="lock-outline" />}
+              {product.volatility === 0 && <Badge label={t.product.regulated} tone="blue" icon="lock-outline" />}
             </View>
           </MView>
 
@@ -137,13 +139,13 @@ export default function ProductScreen() {
                 <AreaChart data={history} height={170} color={fg} id={`p-${product.id}`} />
               </View>
               <Segmented value={range} onChange={setRange}
-                options={[{ value: '7', label: rtl ? '7 أيام' : '7 j' }, { value: '30', label: rtl ? '30 يومًا' : '30 j' }, { value: '60', label: rtl ? '60 يومًا' : '60 j' }]} />
+                options={(['7', '30', '60'] as const).map((v) => ({ value: v, label: t.product.range(Number(v)) }))} />
               {stats && (
                 <View className={`${row} mt-4 justify-between`}>
                   {([['min', stats.min], ['avg', stats.avg], ['max', stats.max]] as const).map(([k, v]) => (
                     <View key={k} className="flex-1 items-center">
                       <Txt className="text-xs text-sand-500">{t.product[k]}</Txt>
-                      <Txt weight="bold" className="text-[15px] text-sand-900">{formatDzd(v, locale)}</Txt>
+                      <Txt weight="bold" className="text-[15px] text-sand-900">{money.fmt(v)}</Txt>
                     </View>
                   ))}
                 </View>
@@ -172,8 +174,8 @@ export default function ProductScreen() {
               </View>
               <View className={`${row} mt-4 gap-3`}>
                 <View className="flex-1 rounded-2xl bg-brand-50 p-3">
-                  <Txt className="text-xs text-brand-800">{t.product.proteinPer100}</Txt>
-                  <Txt weight="black" className="text-xl text-brand-900">{proteinPer100.toFixed(1)} g</Txt>
+                  <Txt className="text-xs text-brand-800">{t.product.proteinPer(money.fmtDisplay(money.refDisplay))}</Txt>
+                  <Txt weight="black" className="text-xl text-brand-900">{formatNum(proteinPerRef, t)} {t.units.g}</Txt>
                 </View>
                 <View className="flex-1 rounded-2xl bg-sand-100 p-3">
                   <Txt className="text-xs text-sand-600">{t.product.density}</Txt>
@@ -194,7 +196,7 @@ export default function ProductScreen() {
               <View className="px-2">
                 <Txt className="text-xs text-brand-100">{t.product.inBasket}</Txt>
                 <Txt weight="black" className="text-lg text-white">
-                  {formatQty(qty, product.unit, locale)} · {quote ? formatDzd(quote.dzd * qty, locale) : '—'}
+                  {formatQty(qty, product.unit, t)} · {quote ? money.fmt(quote.dzd * qty) : '—'}
                 </Txt>
               </View>
               <Stepper dark canMinus onMinus={() => { changeQty(product.id, -product.step); haptic('light'); }} onPlus={() => changeQty(product.id, product.step)} />

@@ -2,7 +2,7 @@ import type { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
-export type Locale = 'fr' | 'ar';
+export type Locale = 'en' | 'fr' | 'ar' | 'de' | 'es' | 'ru' | 'ja' | 'zh' | 'tr';
 export type Market = 'souk' | 'supermarket';
 export type Unit = 'kg' | 'l' | 'piece' | 'pack';
 export type Category =
@@ -57,6 +57,12 @@ export interface Bill {
 }
 
 export interface BillPayment { id: string; billId: string; kind: BillKind; amount: number; paidOn: string; period: string }
+
+export type ExpenseCat =
+  | 'groceries' | 'transport' | 'health' | 'leisure' | 'restaurant' | 'clothing' | 'education' | 'home' | 'charity' | 'other';
+
+/** Amounts are stored in the base currency (see data/currencies.ts). */
+export interface Expense { id: string; cat: ExpenseCat; amount: number; date: string; note?: string; source?: 'basket' | 'manual' }
 
 export interface QuranState {
   goal: number;             // pages per day

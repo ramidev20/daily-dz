@@ -6,7 +6,7 @@ import { MARKET_SCOPES } from '../services/types.js';
 export const calculator = Router();
 
 const Basket = z.object({
-  wilayaCode: z.number().int(),
+  wilayaCode: z.number().int().optional(),   // omitted → national prices
   marketScope: z.enum(MARKET_SCOPES).default('all'),
   budgetDzd: z.number().nonnegative().optional(),
   items: z.array(z.object({ productId: z.number().int(), quantity: z.number().positive() })).min(1).max(100),
@@ -30,7 +30,7 @@ calculator.post('/calculator/basket', async (req, res) => {
      FROM products p
      LEFT JOIN nutrition_facts n ON n.product_id = p.id
      LEFT JOIN current_prices($1::smallint, $2, $3::bigint[]) cp ON cp.product_id = p.id
-     WHERE p.id = ANY($3::bigint[])`, [b.wilayaCode, b.marketScope, ids]);
+     WHERE p.id = ANY($3::bigint[])`, [b.wilayaCode ?? null, b.marketScope, ids]);
   const byId = new Map(rows.map((r) => [Number(r.id), r]));
 
   const lines = b.items.map(({ productId, quantity }) => {

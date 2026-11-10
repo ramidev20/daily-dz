@@ -26,12 +26,12 @@ prices.get('/products', async (req, res) => {
   res.json(rows);
 });
 
-/** GET /v1/prices?wilaya=16&market=souk&ids=1,2,3 — resolved current prices */
+/** GET /v1/prices?market=souk[&wilaya=16][&ids=1,2,3] — resolved current prices (national when no wilaya) */
 prices.get('/prices', async (req, res) => {
-  const p = z.object({ wilaya, market: z.enum(MARKET_SCOPES).default('all'), ids }).parse(req.query);
+  const p = z.object({ wilaya: wilaya.optional(), market: z.enum(MARKET_SCOPES).default('all'), ids }).parse(req.query);
   const { rows } = await pool.query(
     `SELECT cp.*, p.slug, p.base_unit FROM current_prices($1::smallint, $2, $3::bigint[]) cp
-     JOIN products p ON p.id = cp.product_id`, [p.wilaya, p.market, p.ids]);
+     JOIN products p ON p.id = cp.product_id`, [p.wilaya ?? null, p.market, p.ids]);
   res.set('Cache-Control', 'public, max-age=300'); // CDN-friendly: prices move daily, not by the second
   res.json(rows.map((r) => ({
     productId: Number(r.product_id), slug: r.slug, unit: r.base_unit,

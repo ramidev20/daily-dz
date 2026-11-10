@@ -102,7 +102,7 @@ Conventions: money is `NUMERIC(12,2)` DZD (never float); the business day is **A
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/v1/products?q=` | — | Fuzzy search over French and Arabic names plus spelling aliases (`oeufs`, `patate`, `بيض`) via `pg_trgm` word similarity |
-| GET | `/v1/prices?wilaya=&market=&ids=` | — | Resolved current prices with `basis` and `isStale`; `Cache-Control: max-age=300` |
+| GET | `/v1/prices?market=&ids=[&wilaya=]` | — | Resolved current prices with `basis` and `isStale`; national when no wilaya is given (the app no longer sends one); `Cache-Control: max-age=300` |
 | GET | `/v1/prices/:id/history?wilaya=&market=&days=` | — | Daily median/P25/P75 series for charts |
 | POST | `/v1/prices/observations` | user | Crowd price ("I paid 160 DA for 2 kg"); guarded, rate-limited to 30/day |
 | POST | `/v1/prices/observations/:id/vote` | user | Confirm or dispute; 2 independent +1s promote `pending → accepted` |
@@ -173,7 +173,7 @@ Few Algerian retailers publish complete online catalogs, so plan for the mix bel
 
 ## 7. Localisation
 
-- Two languages: French and Modern Standard Arabic (`locale_code` is `fr | ar`). Products carry `name_fr`, `name_ar` and `aliases` for spelling variants (`oeufs`, `pommes de terre`, `تونة`).
+- The app ships 9 languages (en, fr, ar, de, es, ru, ja, zh, tr); the backend stores French and Arabic names (`locale_code` is `fr | ar`), other languages are bundled in the app. Products carry `name_fr`, `name_ar` and `aliases` for spelling variants (`oeufs`, `pommes de terre`, `تونة`).
 - RTL is applied per component (row direction + logical text alignment via the `Txt` component), so the language toggle is instant and behaves the same on native and web. Prices use Western digits with a narrow no-break space (`1 250 DA` / `1 250 د.ج`). The backend parser also accepts Arabic-Indic digits and both decimal styles.
 - One font, Cairo, covers both Latin and Arabic script.
 - Wilaya codes are data, not a hard-coded list of 58, because the administrative map has changed and can change again.

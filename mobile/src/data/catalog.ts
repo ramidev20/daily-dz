@@ -154,28 +154,3 @@ export const RECIPES: Recipe[] = [
   { id: 'tuna-pasta', icon: 'pasta', color: ['#E0E7FF', '#4338CA'], portions: 4,
     items: { pates: 0.5, 'thon-huile': 2, tomates: 0.5, oignons: 0.2, 'huile-table': 0.03 } },
 ];
-
-export interface Wilaya { code: number; fr: string; ar: string; climate: 'coast' | 'highlands' | 'sahara' }
-
-export const WILAYAS: Wilaya[] = [
-  { code: 16, fr: 'Alger', ar: 'الجزائر', climate: 'coast' },
-  { code: 31, fr: 'Oran', ar: 'وهران', climate: 'coast' },
-  { code: 25, fr: 'Constantine', ar: 'قسنطينة', climate: 'highlands' },
-  { code: 23, fr: 'Annaba', ar: 'عنابة', climate: 'coast' },
-  { code: 9, fr: 'Blida', ar: 'البليدة', climate: 'coast' },
-  { code: 19, fr: 'Sétif', ar: 'سطيف', climate: 'highlands' },
-  { code: 5, fr: 'Batna', ar: 'باتنة', climate: 'highlands' },
-  { code: 6, fr: 'Béjaïa', ar: 'بجاية', climate: 'coast' },
-  { code: 15, fr: 'Tizi Ouzou', ar: 'تيزي وزو', climate: 'coast' },
-  { code: 13, fr: 'Tlemcen', ar: 'تلمسان', climate: 'coast' },
-  { code: 22, fr: 'Sidi Bel Abbès', ar: 'سيدي بلعباس', climate: 'highlands' },
-  { code: 17, fr: 'Djelfa', ar: 'الجلفة', climate: 'highlands' },
-  { code: 7, fr: 'Biskra', ar: 'بسكرة', climate: 'sahara' },
-  { code: 30, fr: 'Ouargla', ar: 'ورقلة', climate: 'sahara' },
-  { code: 47, fr: 'Ghardaïa', ar: 'غرداية', climate: 'sahara' },
-  { code: 8, fr: 'Béchar', ar: 'بشار', climate: 'sahara' },
-  { code: 11, fr: 'Tamanrasset', ar: 'تمنراست', climate: 'sahara' },
-  { code: 1, fr: 'Adrar', ar: 'أدرار', climate: 'sahara' },
-];
-
-export const WILAYA_BY_CODE = Object.fromEntries(WILAYAS.map((w) => [w.code, w])) as Record<number, Wilaya>;

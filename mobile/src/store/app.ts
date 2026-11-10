@@ -3,20 +3,26 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type {
-  Bill, BillPayment, Locale, Market, MyPrices, PriceReport, Profile, QuranState, Routine, Task,
+  Bill, BillPayment, Expense, ExpenseCat, Locale, Market, MyPrices, PriceReport, Profile, QuranState, Routine, Task,
 } from '../data/types';
+import { deviceCurrency, deviceLocale } from '../lib/device';
 import { addMonths, dayKey, uid } from '../lib/date';
 import { round } from '../lib/calc';
 import { DEFAULT_THEME, type ThemeId } from '../theme/themes';
 
 export const MUSHAF_PAGES = 604;
 
+/** Money fields are in the BASE currency (DZD); see lib/money.ts. */
 export interface Settings {
   locale: Locale;
   theme: ThemeId;
-  wilaya: number;
+  currency: string;                 // display currency code
+  rateOverride: number | null;      // base per 1 display unit; null = indicative default
   market: Market;
-  dailyBudget: number;
+  dailyBudget: number;              // daily grocery budget
+  monthlyBudget: number | null;     // overall monthly spending limit
+  alertAt: number;                  // 0.7 / 0.8 / 0.9 of the monthly limit
+  hotClimate: boolean;              // +500 ml water target
   waterOverrideMl: number | null;   // null = computed from profile/climate/season
   onboarded: boolean;
 }
@@ -34,6 +40,8 @@ interface AppState {
   quran: QuranState;
   bills: Bill[];
   payments: BillPayment[];
+  expenses: Expense[];
+  catLimits: Partial<Record<ExpenseCat | 'bills', number>>;
 
   setSettings: (s: Partial<Settings>) => void;
   setProfile: (p: Partial<Profile>) => void;
@@ -56,6 +64,10 @@ interface AppState {
   saveBill: (b: Omit<Bill, 'id'> & { id?: string }) => void;
   deleteBill: (id: string) => void;
   payBill: (id: string, amount?: number) => void;
+  saveExpense: (e: Omit<Expense, 'id'> & { id?: string }) => void;
+  deleteExpense: (id: string) => void;
+  setCatLimit: (cat: ExpenseCat | 'bills', amount: number | null) => void;
+  checkoutBasket: (cost: number, note: string) => void;
   resetAll: () => void;
 }
 
@@ -64,7 +76,8 @@ const QURAN_ROUTINE: Routine = { id: 'r-quran', kind: 'quran', time: '06:00', da
 
 const initial = () => ({
   settings: {
-    locale: 'fr', theme: DEFAULT_THEME, wilaya: 16, market: 'souk', dailyBudget: 1500, waterOverrideMl: null, onboarded: false,
+    locale: deviceLocale(), theme: DEFAULT_THEME, currency: deviceCurrency(), rateOverride: null, market: 'souk',
+    dailyBudget: 1500, monthlyBudget: null, alertAt: 0.8, hotClimate: false, waterOverrideMl: null, onboarded: false,
   } as Settings,
   profile: { name: '', sex: 'm', age: 27, heightCm: 176, weightKg: 75, activity: 'moderate', goal: 'maintain' } as Profile,
   routines: [
@@ -86,6 +99,8 @@ const initial = () => ({
   quran: { goal: 5, log: {}, position: 0, khatmas: 0 } as QuranState,
   bills: [] as Bill[],
   payments: [] as BillPayment[],
+  expenses: [] as Expense[],
+  catLimits: {} as Partial<Record<ExpenseCat | 'bills', number>>,
 });
 
 type Persisted = ReturnType<typeof initial>;
@@ -199,20 +214,47 @@ export const useApp = create<AppState>()(
           };
         }),
 
+      saveExpense: (e) =>
+        set((st) => {
+          if (e.id && st.expenses.some((x) => x.id === e.id)) {
+            return { expenses: st.expenses.map((x) => (x.id === e.id ? { ...x, ...e, id: x.id } : x)) };
+          }
+          return { expenses: [{ ...e, id: e.id ?? uid() }, ...st.expenses].slice(0, 2000) };
+        }),
+      deleteExpense: (id) => set((st) => ({ expenses: st.expenses.filter((e) => e.id !== id) })),
+      setCatLimit: (cat, amount) =>
+        set((st) => {
+          const { [cat]: _, ...rest } = st.catLimits;
+          return { catLimits: amount && amount > 0 ? { ...rest, [cat]: amount } : rest };
+        }),
+      checkoutBasket: (cost, note) =>
+        set((st) => ({
+          expenses: cost > 0
+            ? [{ id: uid(), cat: 'groceries' as const, amount: cost, date: dayKey(), note, source: 'basket' as const }, ...st.expenses]
+            : st.expenses,
+          basket: {},
+        })),
+
       resetAll: () => set({ ...initial() }),
     }),
     {
       name: 'dz-routine',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s): Persisted => ({
         settings: s.settings, profile: s.profile, routines: s.routines, done: s.done, water: s.water, tasks: s.tasks,
         basket: s.basket, reports: s.reports, myPrices: s.myPrices, quran: s.quran, bills: s.bills, payments: s.payments,
+        expenses: s.expenses, catLimits: s.catLimits,
       }),
       migrate: (state, version) => {
         const s = (state ?? {}) as Partial<Persisted>;
         if (version < 2 && s.routines && !s.routines.some((r) => r.kind === 'quran')) {
           s.routines = [QURAN_ROUTINE, ...s.routines];
+        }
+        if (version < 3 && s.settings) {
+          // v3: wilaya removed; existing users were in Algerian dinars and French/Arabic.
+          const { wilaya: _w, ...rest } = s.settings as Settings & { wilaya?: number };
+          s.settings = { ...rest, currency: rest.currency ?? 'DZD' } as Settings;
         }
         return s as Persisted;
       },

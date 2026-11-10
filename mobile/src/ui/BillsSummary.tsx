@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { BILL_META } from '../data/bills';
 import { useT } from '../i18n';
 import { activeBills, billStatus, dueThisMonth } from '../lib/bills';
-import { formatDzd } from '../lib/format';
+import { useMoney } from '../lib/money';
 import { useApp, useToast } from '../store/app';
 import { useTheme } from '../theme';
 import { Badge, Card, Icon, IconBubble } from './kit';
@@ -12,8 +12,9 @@ import { Txt } from './Txt';
 
 /** Compact bills card for the Today screen. */
 export function BillsSummary() {
-  const { t, row, locale } = useT();
+  const { t, row } = useT();
   const c = useTheme();
+  const money = useMoney();
   const bills = useApp((s) => s.bills);
   const payBill = useApp((s) => s.payBill);
   const toast = useToast((s) => s.show);
@@ -31,7 +32,7 @@ export function BillsSummary() {
             <IconBubble icon="receipt" bg={c[50]} color={c[700]} size={38} />
             <View>
               <Txt weight="bold" className="text-base text-sand-900">{t.today.billsTitle}</Txt>
-              {list.length > 0 && <Txt className="text-xs text-sand-500">{t.bills.dueThisMonth} · {formatDzd(dueThisMonth(bills), locale)}</Txt>}
+              {list.length > 0 && <Txt className="text-xs text-sand-500">{t.bills.dueThisMonth} · {money.fmt(dueThisMonth(bills))}</Txt>}
             </View>
           </View>
           <Icon name="chevron-right" size={22} color="#A8A397" flip />
@@ -55,7 +56,7 @@ export function BillsSummary() {
                   <View className="flex-1">
                     <Txt weight="bold" numberOfLines={1} className="text-sm text-sand-900">{next.label || t.bills.kinds[next.kind]}</Txt>
                     <Txt weight="semibold" className={`text-xs ${st.state === 'overdue' ? 'text-rose-600' : st.state === 'soon' ? 'text-amber-700' : 'text-sand-500'}`}>
-                      {st.days < 0 ? t.bills.lateBy(-st.days) : t.bills.dueIn(st.days)} · {formatDzd(next.amount, locale)}
+                      {st.days < 0 ? t.bills.lateBy(-st.days) : t.bills.dueIn(st.days)} · {money.fmt(next.amount)}
                     </Txt>
                   </View>
                   <PressScale onPress={() => { payBill(next.id); haptic('success'); toast(t.bills.paidToast); }}

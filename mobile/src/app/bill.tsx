@@ -6,7 +6,7 @@ import { BILL_KINDS, BILL_META, EVERY_OPTIONS } from '../data/bills';
 import type { BillEvery, BillKind } from '../data/types';
 import { useT } from '../i18n';
 import { addDays, addMonths, dayKey, parseDay } from '../lib/date';
-import { CURRENCY } from '../lib/format';
+import { parseAmount, useMoney } from '../lib/money';
 import { useApp, useToast } from '../store/app';
 import { Button, Chip, Field, IconBubble, Stepper } from '../ui/kit';
 import { haptic, MView, PressScale } from '../ui/motion';
@@ -15,17 +15,18 @@ import { Txt } from '../ui/Txt';
 
 export default function BillEditor() {
   const params = useLocalSearchParams<{ id?: string; kind?: BillKind }>();
-  const { t, row, locale } = useT();
+  const { t, row } = useT();
   const existing = useApp((s) => s.bills.find((b) => b.id === params.id));
   const saveBill = useApp((s) => s.saveBill);
   const deleteBill = useApp((s) => s.deleteBill);
   const toast = useToast((s) => s.show);
+  const money = useMoney();
 
   const initialKind: BillKind = existing?.kind ?? (params.kind && BILL_META[params.kind] ? params.kind : 'electricity');
   const [kind, setKind] = useState<BillKind>(initialKind);
   const [label, setLabel] = useState(existing?.label ?? '');
   const [provider, setProvider] = useState(existing?.provider ?? BILL_META[initialKind].providers[0] ?? '');
-  const [amount, setAmount] = useState(existing ? String(existing.amount) : '');
+  const [amount, setAmount] = useState(money.toInput(existing?.amount));
   const [due, setDue] = useState(existing?.due ?? addDays(dayKey(), 7));
   const [every, setEvery] = useState<BillEvery>(existing?.every ?? BILL_META[initialKind].every);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -37,12 +38,12 @@ export default function BillEditor() {
       setProvider(BILL_META[k].providers[0] ?? '');
     }
   };
-  const value = Number(amount.replace(/[^\d.]/g, '')) || 0;
+  const value = parseAmount(amount);
   const d = parseDay(due);
-  const dueLabel = `${t.daysLong[d.getDay()]} ${d.getDate()} ${t.months[d.getMonth()]} ${d.getFullYear()}`;
+  const dueLabel = t.meta.date(d, true);
 
   const save = () => {
-    saveBill({ id: existing?.id, kind, label: label.trim() || undefined, provider: provider.trim() || undefined, amount: value, due, every, archived: false });
+    saveBill({ id: existing?.id, kind, label: label.trim() || undefined, provider: provider.trim() || undefined, amount: money.toBase(value), due, every, archived: false });
     haptic('success');
     toast(`${t.common.save} ✓`);
     router.back();
@@ -78,7 +79,7 @@ export default function BillEditor() {
           )}
           <Field value={provider} onChangeText={setProvider} placeholder={t.bills.providerPh} icon="domain" />
 
-          <Txt weight="bold" className="mb-2 mt-6 text-sm text-sand-700">{t.bills.amount} ({CURRENCY[locale]})</Txt>
+          <Txt weight="bold" className="mb-2 mt-6 text-sm text-sand-700">{t.bills.amount} ({money.symbol})</Txt>
           <Field value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" icon="cash" />
 
           <Txt weight="bold" className="mb-2 mt-6 text-sm text-sand-700">{t.bills.due}</Txt>
@@ -88,9 +89,9 @@ export default function BillEditor() {
             </MView>
             <View className="flex-row gap-6">
               <Stepper canMinus onMinus={() => setDue(addDays(due, -1))} onPlus={() => setDue(addDays(due, 1))}
-                label={<Txt className="text-xs text-sand-400">±1 j</Txt>} />
+                label={<Txt className="text-xs text-sand-400">±1 {t.bills.day}</Txt>} />
               <Stepper canMinus onMinus={() => setDue(addMonths(due, -1))} onPlus={() => setDue(addMonths(due, 1))}
-                label={<Txt className="text-xs text-sand-400">±1 m</Txt>} />
+                label={<Txt className="text-xs text-sand-400">±1 {t.bills.month}</Txt>} />
             </View>
           </View>
 

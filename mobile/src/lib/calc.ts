@@ -1,6 +1,5 @@
 import { PRODUCT_BY_ID } from '../data/catalog';
 import type { Activity, Goal, Macros, Market, PriceQuote, Product, Profile } from '../data/types';
-import type { Wilaya } from '../data/catalog';
 import { isHotSeason } from './date';
 
 export const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
@@ -69,11 +68,11 @@ export function macroTargets(p: Profile): Macros {
   return { kcal, protein, carbs, fat };
 }
 
-/** 35 ml/kg + training + heat (summer, Saharan wilayas). Rounded to 250 ml. */
-export function waterTarget(p: Profile, wilaya: Wilaya | undefined, date = new Date()) {
+/** 35 ml/kg + training + heat (summer, hot climate). Rounded to 250 ml. */
+export function waterTarget(p: Profile, hotClimate: boolean, date = new Date()) {
   let ml = p.weightKg * 35;
   if (p.activity === 'high' || p.activity === 'athlete') ml += 500;
   if (isHotSeason(date)) ml += 500;
-  if (wilaya?.climate === 'sahara') ml += 500;
+  if (hotClimate) ml += 500;
   return Math.round(ml / 250) * 250;
 }
