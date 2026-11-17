@@ -32,7 +32,7 @@ export default function BillsScreen() {
   const groupTitle: Record<BillState, string> = { overdue: t.bills.overdue, soon: t.bills.soon, later: t.bills.later };
 
   return (
-    <View className="flex-1 bg-sand-100">
+    <View className="flex-1 bg-white">
       <ModalHeader title={t.bills.title} back
         right={
           <PressScale onPress={() => router.push('/bill')} accessibilityLabel={t.bills.add} scaleTo={0.88}
@@ -62,8 +62,8 @@ export default function BillsScreen() {
 
           {/* Quick add */}
           <SectionTitle title={t.bills.quickAdd} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5"
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 8, flexDirection: rtl ? 'row-reverse' : 'row' }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4"
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 8, flexDirection: rtl ? 'row-reverse' : 'row' }}>
             {QUICK.map((k) => (
               <Chip key={k} label={t.bills.kinds[k]} icon={BILL_META[k].icon} active={false}
                 onPress={() => router.push({ pathname: '/bill', params: { kind: k } })} />

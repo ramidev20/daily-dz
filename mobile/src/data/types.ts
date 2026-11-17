@@ -3,7 +3,6 @@ import type { ComponentProps } from 'react';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 export type Locale = 'en' | 'fr' | 'ar' | 'de' | 'es' | 'ru' | 'ja' | 'zh' | 'tr';
-export type Market = 'souk' | 'supermarket';
 export type Unit = 'kg' | 'l' | 'piece' | 'pack';
 export type Category =
   | 'fruits' | 'vegetables' | 'meat' | 'fish' | 'dairy' | 'grains' | 'legumes' | 'oils' | 'pantry' | 'household';
@@ -20,8 +19,7 @@ export interface Product {
   step: number;             // basket stepper increment in `unit`
   gramsPerUnit: number;     // edible grams per 1 unit
   per100g: Macros;
-  /** Demo reference prices (DZD per unit). null = not usually sold there. */
-  demo: { souk: number | null; supermarket: number | null };
+  demo: number;             // demo reference price (DZD per unit), one price for all shops
   volatility: number;       // daily demo noise amplitude; 0 = regulated/flat
 }
 
@@ -34,8 +32,8 @@ export interface PriceQuote {
   stale?: boolean;
 }
 
-/** User-set prices: productId → per-market DZD per unit */
-export type MyPrices = Record<string, Partial<Record<Market, number>>>;
+/** User-set prices: productId → DZD per unit (base currency) */
+export type MyPrices = Record<string, number>;
 
 export type RoutineKind = 'quran' | 'gym' | 'run' | 'water' | 'groceries' | 'mealprep' | 'read' | 'sleep' | 'custom';
 
@@ -81,7 +79,7 @@ export interface Routine {
 
 export interface Task { id: string; title: string; done: boolean; createdAt: number }
 
-export interface PriceReport { id: string; productId: string; market: Market; priceDzd: number; quantity: number; at: number }
+export interface PriceReport { id: string; productId: string; priceDzd: number; quantity: number; at: number }
 
 export type Sex = 'm' | 'f';
 export type Activity = 'low' | 'moderate' | 'high' | 'athlete';

@@ -5,7 +5,6 @@ import { FadeInDown, FadeOutDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CAT_COLORS, isFood, PRODUCT_BY_ID } from '../../data/catalog';
 import { changePct, demoHistory, usePriceOf } from '../../data/prices';
-import type { Market } from '../../data/types';
 import { useT } from '../../i18n';
 import { macrosOf, proteinShare } from '../../lib/calc';
 import { formatNum, formatPct, formatQty, unitLabel } from '../../lib/format';
@@ -25,20 +24,18 @@ export default function ProductScreen() {
   const { t, row, locale, name } = useT();
   const money = useMoney();
   const insets = useSafeAreaInsets();
-  const defaultMarket = useApp((s) => s.settings.market);
   const qty = useApp((s) => (id ? s.basket[id] ?? 0 : 0));
   const changeQty = useApp((s) => s.changeQty);
   const toast = useToast((s) => s.show);
   const priceOf = usePriceOf();
   const c = useTheme();
-  const [market, setMarket] = useState<Market>(defaultMarket);
   const [range, setRange] = useState<'7' | '30' | '60'>('30');
 
-  const history = useMemo(() => (product ? demoHistory(product, market, Number(range)) : []), [product, market, range]);
+  const history = useMemo(() => (product ? demoHistory(product, Number(range)) : []), [product, range]);
 
   if (!product) {
     return (
-      <View className="flex-1 bg-sand-100">
+      <View className="flex-1 bg-white">
         <ModalHeader title="" back />
         <EmptyState icon="help-circle-outline" title="404" />
       </View>
@@ -46,17 +43,14 @@ export default function ProductScreen() {
   }
 
   const [bg, fg] = CAT_COLORS[product.cat];
-  const souk = priceOf(product.id, 'souk');
-  const sup = priceOf(product.id, 'supermarket');
-  const soukP = souk.fallback ? null : souk.quote?.dzd ?? null;
-  const supP = sup.fallback ? null : sup.quote?.dzd ?? null;
-  const cheaper: Market | null = soukP && supP ? (soukP <= supP ? 'souk' : 'supermarket') : null;
   const values = history.map((h) => h.dzd);
   const stats = values.length
     ? { min: Math.min(...values), max: Math.max(...values), avg: values.reduce((a, b) => a + b, 0) / values.length }
     : null;
   const per = macrosOf(product, 1);
-  const quote = priceOf(product.id, market).quote;
+  const quote = priceOf(product.id).quote;
+  const manual = quote?.basis === 'manual';
+  const week = changePct(demoHistory(product, 30), 7);
   const proteinPerRef = quote ? (per.protein / quote.dzd) * money.toBase(money.refDisplay) : 0;
   const unit = unitLabel(product.unit, t);
   const otherName = locale === 'fr' ? product.nameAr : product.nameFr;
@@ -66,33 +60,8 @@ export default function ProductScreen() {
     if (!qty) toast(t.product.added);
   };
 
-  const marketCard = (m: Market, price: number | null) => {
-    const ch = changePct(demoHistory(product, m, 30), 7);
-    const active = market === m;
-    const manual = (m === 'souk' ? souk : sup).quote?.basis === 'manual' && price !== null;
-    return (
-      <PressScale onPress={() => setMarket(m)} feedback="select" scaleTo={0.97}
-        className={`flex-1 rounded-3xl border-2 bg-white p-4 ${active ? 'border-brand-600' : 'border-transparent'}`} style={SHADOW}>
-        <View className={`${row} items-center justify-between`}>
-          <Icon name={m === 'souk' ? 'storefront-outline' : 'cart-outline'} size={22} color={active ? c[700] : '#78746A'} />
-          {cheaper === m && <MView entering={ZoomIn.springify()}><Badge label={t.product.cheaper} tone="green" /></MView>}
-          {manual && cheaper !== m && <Badge label={t.prices.mine} tone="brand" icon="pencil" />}
-        </View>
-        <Txt weight="semibold" className="mt-2 text-xs text-sand-500">{t.markets[m]}</Txt>
-        <Txt weight="black" className="text-xl text-sand-900">{price ? money.fmt(price) : t.product.notSold}</Txt>
-        {manual ? (
-          <Txt weight="semibold" className="text-[11px] text-brand-700">{t.prices.mine}</Txt>
-        ) : price !== null && (
-          <Txt weight="semibold" className="text-[11px]" style={{ color: ch > 0.5 ? SEMANTIC.up : ch < -0.5 ? SEMANTIC.down : SEMANTIC.flat }}>
-            {formatPct(ch, t)} · {t.prices.week}
-          </Txt>
-        )}
-      </PressScale>
-    );
-  };
-
   return (
-    <View className="flex-1 bg-sand-100">
+    <View className="flex-1 bg-white">
       <ModalHeader title={name(product)} back
         right={
           <PressScale onPress={() => router.push({ pathname: '/report', params: { id: product.id } })} accessibilityLabel={t.product.report}
@@ -115,17 +84,28 @@ export default function ProductScreen() {
             </View>
           </MView>
 
-          <MView entering={enter(1)} className={`${row} mt-4 gap-3`}>
-            {marketCard('souk', soukP)}
-            {marketCard('supermarket', supP)}
-          </MView>
-
-          <MView entering={enter(1)}>
-            <PressScale onPress={() => router.push({ pathname: '/adjust', params: { id: product.id } })} feedback="select"
-              className={`${row} mt-3 items-center justify-center gap-2 rounded-2xl border border-dashed border-brand-300 bg-brand-50 py-3`}>
-              <Icon name="pencil-outline" size={18} color={c[700]} />
-              <Txt weight="bold" className="text-sm text-brand-800">{t.product.adjust}</Txt>
-            </PressScale>
+          {/* One price for the product */}
+          <MView entering={enter(1)} className="mt-3">
+            <Card className={`${row} items-center gap-3`}>
+              <View className="flex-1">
+                <View className={`${row} items-baseline gap-1.5`}>
+                  <Txt weight="black" className="text-[30px] leading-[40px] text-sand-900">{quote ? money.fmt(quote.dzd) : '—'}</Txt>
+                  <Txt className="text-sm text-sand-600">/ {unit}</Txt>
+                </View>
+                {manual ? (
+                  <Badge label={t.prices.mine} tone="brand" icon="pencil" />
+                ) : (
+                  <Txt weight="semibold" className="text-xs" style={{ color: week > 0.5 ? SEMANTIC.up : week < -0.5 ? '#15803D' : '#57534A' }}>
+                    {formatPct(week, t)} · {t.prices.week}
+                  </Txt>
+                )}
+              </View>
+              <PressScale onPress={() => router.push({ pathname: '/adjust', params: { id: product.id } })} feedback="select"
+                className={`${row} items-center gap-1.5 rounded-2xl bg-brand-50 px-3.5 py-2.5`}>
+                <Icon name="pencil-outline" size={18} color={c[700]} />
+                <Txt weight="bold" className="text-sm text-brand-800">{t.product.adjust}</Txt>
+              </PressScale>
+            </Card>
           </MView>
 
           {/* Chart */}
@@ -133,7 +113,6 @@ export default function ProductScreen() {
             <Card>
               <View className={`${row} items-center justify-between`}>
                 <Txt weight="bold" className="text-base text-sand-900">{t.product.chart}</Txt>
-                <Badge label={t.markets[market]} tone="brand" icon={market === 'souk' ? 'storefront-outline' : 'cart-outline'} />
               </View>
               <View className="my-3">
                 <AreaChart data={history} height={170} color={fg} id={`p-${product.id}`} />

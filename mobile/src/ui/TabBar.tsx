@@ -52,7 +52,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const routes = rtl ? [...state.routes].reverse() : state.routes;
 
   return (
-    <View className="bg-sand-100 px-4" style={{ paddingBottom: Math.max(insets.bottom, 10), paddingTop: 6 }}>
+    <View className="bg-white px-4" style={{ paddingBottom: Math.max(insets.bottom, 10), paddingTop: 6 }}>
       <View
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
         className="flex-row rounded-[28px] bg-white py-1.5"

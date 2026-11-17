@@ -4,6 +4,13 @@ import type { Category, IconName, Product } from './types';
  * Demo catalogue. Nutrition = typical per-100 g reference values.
  * PRICES ARE FICTIONAL PLACEHOLDERS: the app shows a "demo" badge until a live API is set.
  */
+/** One price per product: the average of the old market / supermarket demo prices. */
+const unify = (a: number | null, b: number | null) => {
+  const v = [a, b].filter((x): x is number => x !== null);
+  const m = v.reduce((x, y) => x + y, 0) / v.length;
+  return m >= 100 ? Math.round(m / 5) * 5 : Math.round(m);
+};
+
 const p = (
   id: string, cat: Category, icon: IconName, nameFr: string, nameAr: string,
   unit: Product['unit'], step: number, gramsPerUnit: number,
@@ -12,7 +19,7 @@ const p = (
 ): Product => ({
   id, cat, icon, nameFr, nameAr, unit, step, gramsPerUnit,
   per100g: { kcal: m[0], protein: m[1], carbs: m[2], fat: m[3] },
-  demo: { souk, supermarket }, volatility,
+  demo: unify(souk, supermarket), volatility,
 });
 
 export const PRODUCTS: Product[] = [

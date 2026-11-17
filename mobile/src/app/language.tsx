@@ -14,7 +14,7 @@ export default function LanguageScreen() {
   const current = useApp((s) => s.settings.locale);
   const setSettings = useApp((s) => s.setSettings);
   return (
-    <View className="flex-1 bg-sand-100">
+    <View className="flex-1 bg-white">
       <ModalHeader title={t.language.title} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: 40 }}>
         <Column>

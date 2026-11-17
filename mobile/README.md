@@ -26,7 +26,7 @@ On first launch you get the onboarding. Use Profile → *Réinitialiser* to see 
 | Tab bar | **Today · Nutrition · Shopping · Budget** |
 | `/onboarding` | 3 animated slides, language choice, first name |
 | `/` (tab) | **Today**: progress ring, hydration bottle, Quran tracker (pages/day goal, khatma progress, streak), bills summary, habits timeline, tasks |
-| `/market` (tab) | **Shopping** = Prices + Basket behind one segmented switch (`?view=basket` deep-links). **Prices**: reference-basket index with 30-day chart, souk/supermarket switch, search, 10 categories (70 products), 7-day trend per product. Long-press a product to set your own price |
+| `/market` (tab) | **Shopping** = Prices + Basket behind one segmented switch (`?view=basket` deep-links). **Prices**: reference-basket index with 30-day chart, one price per product, search, 10 categories (70 products), 7-day trend per product. Long-press a product to set your own price |
 | `/product/[id]` | Price per market, "adjust my price", 7/30/60-day chart, min/avg/max, nutrition (food only), protein per reference amount of your currency, add to basket |
 | `/adjust` (modal) | Your own price per market. It replaces market data everywhere (basket, budget, recipes) and is marked "mon prix" |
 | `/bills` | **Bills**: due this month, monthly average, overdue / this week / later groups, one-tap "Payer", 6-month chart, payment history |
@@ -35,7 +35,8 @@ On first launch you get the onboarding. Use Profile → *Réinitialiser* to see 
 | `/budget` (tab) | **Budget**: monthly limit ring, safe-to-spend per day, end-of-month projection, alert threshold, quick-add chips, spending by category vs category limits (paid bills included automatically), 6-month chart, recent expenses, floating “add expense” |
 | `/expense`, `/budget-settings` (modals) | Add/edit an expense; monthly limit, daily grocery budget, alert at 70–100 %, per-category limits |
 | `/currency`, `/language` (modals) | Currency picker grouped by dinars / dollars / others with editable exchange rate; language picker |
-| `/nutrition` (tab) | **Nutrition**: goal (cut / maintain / bulk) → kcal & macro targets, 6 meal-prep recipes with cost per portion, protein-per-money leaderboard |
+| `/nutrition` (tab) | **Nutrition**: goal (cut / maintain / bulk) → kcal & macro targets, meal-prep entry card with recipe previews, protein-per-money leaderboard |
+| `/recipes`, `/quran` | Meal-prep recipes (cost / kcal / protein per portion, add ingredients); Quran reading page |
 | `/profile` | Opened from the avatar in every tab header: Name, theme colour, language, currency, budget settings, bills, my prices, default market, body stats, hydration target + hot-climate toggle, routines, data source, reset |
 | `/routine` (modal) | Create / edit / delete a routine: type, name, time, days |
 | `/report` (modal) | Report a price you paid (warns on unit/centimes mistakes) |

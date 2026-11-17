@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
 import { PRODUCTS, PRODUCT_BY_ID } from './catalog';
-import type { Market, MyPrices, PricePoint, PriceQuote, Product } from './types';
+import type { MyPrices, PricePoint, PriceQuote, Product } from './types';
 import { dayKey } from '../lib/date';
 import { useApp } from '../store/app';
 
@@ -19,20 +19,18 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const roundPrice = (n: number) => (n >= 100 ? Math.round(n / 5) * 5 : Math.round(n));
+export const roundPrice = (n: number) => (n >= 100 ? Math.round(n / 5) * 5 : Math.round(n));
 
 const historyCache = new Map<string, PricePoint[]>();
 
-/** 60 days of fictional prices ending today at the product's demo price. */
-export function demoHistory(product: Product, market: Market, days = 60): PricePoint[] {
-  const base = product.demo[market] ?? product.demo[market === 'souk' ? 'supermarket' : 'souk'];
-  if (base === null) return [];
-  const key = `${product.id}:${market}:${days}:${dayKey()}`;
+/** `days` days of fictional prices ending today at the product's demo price. */
+export function demoHistory(product: Product, days = 60): PricePoint[] {
+  const key = `${product.id}:${days}:${dayKey()}`;
   const hit = historyCache.get(key);
   if (hit) return hit;
-  const rand = rng(hash(product.id + market));
+  const rand = rng(hash(product.id));
   const out: PricePoint[] = [];
-  let price = base;
+  let price = product.demo;
   const today = new Date();
   for (let i = 0; i < days; i++) {
     const d = new Date(today);
@@ -57,7 +55,7 @@ export function changePct(series: PricePoint[], lookback: number) {
 // ───────────────────── Live API overlay (optional) ─────────────────────
 export const API_URL: string | undefined = process.env.EXPO_PUBLIC_API_URL || undefined;
 
-type LiveEntry = Partial<Record<Market, PriceQuote>> & { productId?: number };
+type LiveEntry = PriceQuote & { productId?: number };
 
 interface PriceState {
   status: 'demo' | 'loading' | 'live' | 'error';
@@ -74,18 +72,13 @@ export const usePrices = create<PriceState>((set) => ({
     if (!API_URL) return;
     set({ status: 'loading' });
     try {
-      const get = async (m: Market) => {
-        const r = await fetch(`${API_URL.replace(/\/$/, '')}/v1/prices?market=${m}`);
-        if (!r.ok) throw new Error(String(r.status));
-        return (await r.json()) as ApiPrice[];
-      };
-      const [souk, sup] = await Promise.all([get('souk'), get('supermarket')]);
+      // One unified price per product: the API's all-markets index
+      const r = await fetch(`${API_URL.replace(/\/$/, '')}/v1/prices?market=all`);
+      if (!r.ok) throw new Error(String(r.status));
+      const rows = (await r.json()) as ApiPrice[];
       const live: Record<string, LiveEntry> = {};
-      for (const [m, rows] of [['souk', souk], ['supermarket', sup]] as const) {
-        for (const r of rows) {
-          const e = (live[r.slug] ??= { productId: r.productId });
-          if (r.priceDzd !== null) e[m] = { dzd: r.priceDzd, basis: r.basis, stale: r.isStale };
-        }
+      for (const row of rows) {
+        if (row.priceDzd !== null) live[row.slug] = { dzd: row.priceDzd, basis: row.basis, stale: row.isStale, productId: row.productId };
       }
       set({ live, status: 'live' });
     } catch (e) {
@@ -95,38 +88,24 @@ export const usePrices = create<PriceState>((set) => ({
   },
 }));
 
-/** Market price only (live API → demo), ignoring the user's own prices. */
-export function marketQuote(product: Product, market: Market, live: Record<string, LiveEntry>): PriceQuote | null {
-  const l = live[product.id]?.[market];
-  if (l) return l;
-  const d = product.demo[market];
-  return d === null ? null : { dzd: d, basis: 'demo' };
+/** Reference price (live API → demo), ignoring the user's own price. */
+export function marketQuote(product: Product, live: Record<string, LiveEntry>): PriceQuote {
+  return live[product.id] ?? { dzd: product.demo, basis: 'demo' };
 }
 
-/**
- * Current price in a market. Priority: the user's own price → live API → demo.
- * Falls back to the other market (flagged) before giving up.
- */
-export function quoteFor(
-  product: Product, market: Market, live: Record<string, LiveEntry>, mine: MyPrices = {},
-): { quote: PriceQuote | null; fallback: boolean } {
-  const own = (m: Market): PriceQuote | null => {
-    const v = mine[product.id]?.[m];
-    return v ? { dzd: v, basis: 'manual' } : marketQuote(product, m, live);
-  };
-  const here = own(market);
-  if (here) return { quote: here, fallback: false };
-  const there = own(market === 'souk' ? 'supermarket' : 'souk');
-  return there ? { quote: there, fallback: true } : { quote: null, fallback: false };
+/** Current price. Priority: the user's own price → live API → demo. */
+export function quoteFor(product: Product, live: Record<string, LiveEntry>, mine: MyPrices = {}): { quote: PriceQuote } {
+  const own = mine[product.id];
+  return { quote: own ? { dzd: own, basis: 'manual' } : marketQuote(product, live) };
 }
 
 /** Price lookup bound to the current live snapshot and the user's own prices. */
 export function usePriceOf() {
   const live = usePrices((s) => s.live);
   const mine = useApp((s) => s.myPrices);
-  return useCallback((id: string, market: Market) => {
+  return useCallback((id: string) => {
     const prod = PRODUCT_BY_ID[id];
-    return prod ? quoteFor(prod, market, live, mine) : { quote: null, fallback: false };
+    return prod ? quoteFor(prod, live, mine) : { quote: null };
   }, [live, mine]);
 }
 

@@ -50,7 +50,7 @@ export default function TodayScreen() {
   const doneCount = todays.filter((r) => done.includes(r.id)).length;
   const water = waterMap[today] ?? 0;
   const wTarget = settings.waterOverrideMl ?? waterTarget(profile, settings.hotClimate, now);
-  const spent = totalsOf(basket, settings.market, priceOf).cost;
+  const spent = totalsOf(basket, priceOf).cost;
   // Monthly limit if set, else today's grocery budget minus the basket
   const left = settings.monthlyBudget
     ? settings.monthlyBudget - sum(spentByCat(expenses, payments))
@@ -73,21 +73,23 @@ export default function TodayScreen() {
       {/* Hero */}
       <MView entering={enter(0)}>
         <LinearGradient colors={[c[950], c[800], c[600]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={{ borderRadius: 28, padding: 20, ...SHADOW }}>
-          <View className={`${row} items-center gap-5`}>
-            <Ring size={116} stroke={11} progress={overall} color={c[300]} track="rgba(255,255,255,0.15)">
-              <Txt weight="black" align="center" className="text-3xl text-white">{Math.round(overall * 100)}%</Txt>
+          style={{ borderRadius: 24, padding: 14, ...SHADOW }}>
+          <View className={`${row} items-center gap-3.5`}>
+            <Ring size={72} stroke={8} progress={overall} color={c[300]} track="rgba(255,255,255,0.15)">
+              <Txt weight="black" align="center" className="text-lg text-white">{Math.round(overall * 100)}%</Txt>
             </Ring>
-            <View className="flex-1 gap-3">
-              <Txt weight="semibold" className="text-sm text-brand-100">{t.today.progress}</Txt>
-              <HeroStat icon="check-circle-outline" label={t.today.habits} value={`${doneCount}/${todays.length}`} />
-              <HeroStat icon="water-outline" label={t.today.water} value={formatLiters(water, t)} />
-              <HeroStat icon="wallet-outline" label={settings.monthlyBudget ? t.today.budgetLeft : t.basket.left} value={money.fmt(left)} warn={left < 0} />
+            <View className="flex-1 gap-1.5">
+              <Txt weight="semibold" className="text-xs text-brand-100">{t.today.progress}</Txt>
+              <View className={`${row} justify-between gap-2`}>
+                <HeroStat icon="check-circle-outline" label={t.today.habits} value={`${doneCount}/${todays.length}`} />
+                <HeroStat icon="water-outline" label={t.today.water} value={formatLiters(water, t)} />
+                <HeroStat icon="wallet-outline" label={settings.monthlyBudget ? t.today.budgetLeft : t.basket.left} value={money.fmt(left)} warn={left < 0} />
+              </View>
             </View>
           </View>
           {next && (
             <PressScale onPress={() => router.push({ pathname: '/routine', params: { id: next.id } })}
-              className={`${row} mt-4 items-center gap-2 self-start rounded-full bg-white/15 px-3 py-1.5`}>
+              className={`${row} mt-2.5 items-center gap-2 self-start rounded-full bg-white/15 px-3 py-1`}>
               <Icon name="clock-outline" size={14} color={c[100]} />
               <Txt weight="semibold" className="text-xs text-brand-50">
                 {t.today.upNext} · {next.title ?? t.routineKinds[next.kind]} · {next.time}
@@ -97,15 +99,15 @@ export default function TodayScreen() {
         </LinearGradient>
       </MView>
 
-      <MView entering={enter(1)} className="mt-4">
+      <MView entering={enter(1)} className="mt-3">
         <WaterCard water={water} target={wTarget} />
       </MView>
 
-      <MView entering={enter(2)} className="mt-4">
+      <MView entering={enter(2)} className="mt-3">
         <QuranCard />
       </MView>
 
-      <MView entering={enter(3)} className="mt-4">
+      <MView entering={enter(3)} className="mt-3">
         <BillsSummary />
       </MView>
 
@@ -132,13 +134,14 @@ export default function TodayScreen() {
 function HeroStat({ icon, label, value, warn }: { icon: 'check-circle-outline' | 'water-outline' | 'wallet-outline'; label: string; value: string; warn?: boolean }) {
   const { row } = useT();
   const c = useTheme();
+  // Compact stat column: value on top, icon + label underneath
   return (
-    <View className={`${row} items-center justify-between gap-2`}>
-      <View className={`${row} items-center gap-1.5`}>
-        <Icon name={icon} size={16} color={c[200]} />
-        <Txt className="text-[13px] text-brand-100">{label}</Txt>
+    <View className="shrink gap-0.5">
+      <Txt weight="black" numberOfLines={1} adjustsFontSizeToFit className={`text-[15px] ${warn ? 'text-rose-300' : 'text-white'}`}>{value}</Txt>
+      <View className={`${row} items-center gap-1`}>
+        <Icon name={icon} size={12} color={c[200]} />
+        <Txt numberOfLines={1} className="text-[11px] text-brand-100">{label}</Txt>
       </View>
-      <Txt weight="bold" className={`text-[15px] ${warn ? 'text-rose-300' : 'text-white'}`}>{value}</Txt>
     </View>
   );
 }
@@ -162,7 +165,7 @@ function WaterCard({ water, target }: { water: number; target: number }) {
     <Card>
       <View className={`${row} items-stretch gap-4`}>
         {/* bottle */}
-        <View className="h-36 w-16 justify-end overflow-hidden rounded-[22px] border-2 border-blue-100 bg-blue-50">
+        <View className="h-28 w-14 justify-end overflow-hidden rounded-[20px] border-2 border-blue-100 bg-blue-50">
           <MView style={[{ backgroundColor: '#3B82F6', width: '100%' }, fillStyle]}>
             <View className="h-2 w-full bg-blue-400/70" />
           </MView>
@@ -177,7 +180,7 @@ function WaterCard({ water, target }: { water: number; target: number }) {
               <Icon name="water" size={18} color="#2563EB" />
               <Txt weight="bold" className="text-base text-sand-900">{t.today.waterTitle}</Txt>
             </View>
-            <Txt weight="black" className="mt-1 text-[26px] leading-9 text-sand-900">{formatLiters(water, t)}</Txt>
+            <Txt weight="black" className="text-[22px] leading-8 text-sand-900">{formatLiters(water, t)}</Txt>
             <Txt className="text-sm text-sand-500">{t.today.waterOf(formatLiters(water, t), formatLiters(target, t))}</Txt>
             {reached ? (
               <MView entering={ZoomIn.springify()} className="mt-1.5"><Badge label={t.today.waterDone} tone="green" icon="check" /></MView>

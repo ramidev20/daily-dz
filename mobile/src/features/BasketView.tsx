@@ -17,7 +17,6 @@ import { ProductRow } from '../ui/ProductRow';
 import { Ring } from '../ui/Ring';
 import { ProfileButton } from '../ui/ProfileButton';
 import { Screen } from '../ui/Screen';
-import { Segmented } from '../ui/Segmented';
 import { Txt, useFont } from '../ui/Txt';
 
 /** Basket half of the Shopping tab (see app/(tabs)/market.tsx). */
@@ -40,11 +39,11 @@ export function BasketView({ switcher }: { switcher: ReactNode }) {
   // Re-sync the field when the currency (or rate) changes elsewhere
   useEffect(() => { setBudgetText(money.toInput(settings.dailyBudget)); }, [money.currency.code, money.basePerUnit]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const totals = useMemo(() => totalsOf(basket, settings.market, priceOf), [basket, settings.market, priceOf]);
+  const totals = useMemo(() => totalsOf(basket, priceOf), [basket, priceOf]);
   const targets = macroTargets(profile);
   // protein per "reference amount" of the user's currency (≈100 DZD, at least 1 unit)
   const refBase = money.toBase(money.refDisplay);
-  const best = useMemo(() => proteinValue(PRODUCTS, settings.market, priceOf).slice(0, 5), [settings.market, priceOf]);
+  const best = useMemo(() => proteinValue(PRODUCTS, priceOf).slice(0, 5), [priceOf]);
   const budget = settings.dailyBudget;
   const left = budget - totals.cost;
   const ids = Object.keys(basket);
@@ -110,11 +109,6 @@ export function BasketView({ switcher }: { switcher: ReactNode }) {
         </LinearGradient>
       </MView>
 
-      <MView entering={enter(1)} className="mt-4">
-        <Segmented value={settings.market} onChange={(m) => setSettings({ market: m })}
-          options={[{ value: 'souk', label: t.markets.souk, icon: 'storefront-outline' }, { value: 'supermarket', label: t.markets.supermarket, icon: 'cart-outline' }]} />
-      </MView>
-
       {/* Macros vs targets */}
       <MView entering={enter(2)} className="mt-4">
         <Card>
@@ -138,8 +132,8 @@ export function BasketView({ switcher }: { switcher: ReactNode }) {
 
       {/* Best protein value */}
       <SectionTitle title={t.basket.bestValue} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5"
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 10, flexDirection: rtl ? 'row-reverse' : 'row' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4"
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 10, flexDirection: rtl ? 'row-reverse' : 'row' }}>
         {best.map(({ product, value }, i) => (
           <MView key={product.id} entering={enter(i)}>
             <PressScale onPress={() => { changeQty(product.id, product.step); toast(`+ ${name(product)}`); }}
@@ -166,7 +160,7 @@ export function BasketView({ switcher }: { switcher: ReactNode }) {
             const p = PRODUCT_BY_ID[id];
             if (!p) return null;
             const q = basket[id]!;
-            const { quote, fallback } = priceOf(id, settings.market);
+            const { quote } = priceOf(id);
             return (
               <MView key={id} entering={ZoomIn.springify().damping(16)} exiting={FadeOutLeft.duration(200)} layout={LinearTransition.springify()}>
                 <ProductRow
@@ -177,7 +171,6 @@ export function BasketView({ switcher }: { switcher: ReactNode }) {
                     <View className={`${row} items-center gap-2`}>
                       <Txt weight="black" className="text-sm text-brand-800">{quote ? money.fmt(quote.dzd * q) : '—'}</Txt>
                       {quote?.basis === 'manual' && <Badge label={t.prices.mine} tone="brand" icon="pencil" />}
-                      {fallback && <Badge label={`≈ ${t.prices.otherMarket}`} tone="amber" />}
                     </View>
                   }
                   trailing={<Stepper canMinus onMinus={() => changeQty(id, -p.step)} onPlus={() => changeQty(id, p.step)} />}

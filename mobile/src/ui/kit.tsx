@@ -8,7 +8,7 @@ import { useTheme } from '../theme';
 import { MView, PressScale } from './motion';
 import { Txt, useFont } from './Txt';
 
-export const SHADOW = { boxShadow: '0px 1px 2px rgba(26,25,20,0.04), 0px 6px 20px rgba(26,25,20,0.06)' } as const;
+export const SHADOW = { boxShadow: '0px 1px 3px rgba(17,24,39,0.06), 0px 8px 24px rgba(17,24,39,0.08)' } as const;
 
 export function Icon({ name, size = 20, color = '#3F3C35', flip }: { name: IconName; size?: number; color?: string; flip?: boolean }) {
   const { rtl } = useT();
@@ -20,7 +20,7 @@ export function Icon({ name, size = 20, color = '#3F3C35', flip }: { name: IconN
 
 export function Card({ className = '', style, children, ...rest }: ViewProps & { className?: string }) {
   return (
-    <View {...rest} className={`rounded-3xl bg-white p-4 ${className}`} style={[SHADOW, style]}>
+    <View {...rest} className={`rounded-3xl bg-white p-3.5 ${className}`} style={[SHADOW, style]}>
       {children}
     </View>
   );
@@ -37,8 +37,8 @@ export function IconBubble({ icon, bg, color, size = 44, iconSize }: { icon: Ico
 export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   const { row } = useT();
   return (
-    <View className={`${row} mb-3 mt-7 items-center justify-between`}>
-      <Txt weight="bold" className="text-lg text-sand-900">{title}</Txt>
+    <View className={`${row} mb-2 mt-5 items-center justify-between`}>
+      <Txt weight="bold" className="text-base text-sand-900">{title}</Txt>
       {action && (
         <PressScale onPress={onAction} hitSlop={8} feedback="select">
           <Txt weight="semibold" className="text-sm text-brand-700">{action}</Txt>

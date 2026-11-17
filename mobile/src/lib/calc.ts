@@ -1,10 +1,10 @@
 import { PRODUCT_BY_ID } from '../data/catalog';
-import type { Activity, Goal, Macros, Market, PriceQuote, Product, Profile } from '../data/types';
+import type { Activity, Goal, Macros, PriceQuote, Product, Profile } from '../data/types';
 import { isHotSeason } from './date';
 
 export const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
-export type PriceOf = (id: string, market: Market) => { quote: PriceQuote | null; fallback: boolean };
+export type PriceOf = (id: string) => { quote: PriceQuote | null };
 
 export function macrosOf(product: Product, qty: number): Macros {
   const f = (qty * product.gramsPerUnit) / 100;
@@ -18,14 +18,14 @@ export function macrosOf(product: Product, qty: number): Macros {
 
 export interface Totals extends Macros { cost: number; unpriced: number; items: number }
 
-/** Cost + macros of { productId: qty } priced in `market`. */
-export function totalsOf(items: Record<string, number>, market: Market, priceOf: PriceOf): Totals {
+/** Cost + macros of { productId: qty }. */
+export function totalsOf(items: Record<string, number>, priceOf: PriceOf): Totals {
   const t: Totals = { cost: 0, kcal: 0, protein: 0, carbs: 0, fat: 0, unpriced: 0, items: 0 };
   for (const [id, qty] of Object.entries(items)) {
     const prod = PRODUCT_BY_ID[id];
     if (!prod || qty <= 0) continue;
     const m = macrosOf(prod, qty);
-    const { quote } = priceOf(id, market);
+    const { quote } = priceOf(id);
     t.cost += quote ? quote.dzd * qty : 0;
     if (!quote) t.unpriced++;
     t.kcal += m.kcal; t.protein += m.protein; t.carbs += m.carbs; t.fat += m.fat; t.items++;
@@ -41,11 +41,11 @@ export const proteinShare = (p: Product) => (p.per100g.kcal ? (p.per100g.protein
  * Grams of protein per 100 DZD. Only for protein-dense foods (≥ 20 % kcal from protein):
  * otherwise cheap starches like semolina or bread "win" without helping a training plan.
  */
-export function proteinValue(products: Product[], market: Market, priceOf: PriceOf) {
+export function proteinValue(products: Product[], priceOf: PriceOf) {
   return products
     .filter((p) => proteinShare(p) >= 0.2)
     .map((p) => {
-      const { quote } = priceOf(p.id, market);
+      const { quote } = priceOf(p.id);
       const perUnit = (p.per100g.protein * p.gramsPerUnit) / 100;
       return { product: p, value: quote ? (perUnit / quote.dzd) * 100 : 0 };
     })

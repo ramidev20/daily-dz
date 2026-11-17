@@ -29,11 +29,13 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeRoot>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F5F5F0' }, animation: 'slide_from_right' }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' }, animation: 'slide_from_right' }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="product/[id]" />
           <Stack.Screen name="bills" />
           <Stack.Screen name="profile" />
+          <Stack.Screen name="quran" />
+          <Stack.Screen name="recipes" />
           <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
           {['report', 'add-items', 'routine', 'adjust', 'bill', 'expense', 'budget-settings', 'currency', 'language'].map((name) => (
             <Stack.Screen key={name} name={name} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />

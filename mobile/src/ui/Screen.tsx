@@ -40,17 +40,17 @@ export function Screen({ title, subtitle, right, children, refreshControl, fab, 
   }));
 
   return (
-    <View className="flex-1 bg-sand-100">
+    <View className="flex-1 bg-white">
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
-        contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: fab ? 110 : 32, paddingHorizontal: 20 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: fab ? 104 : 24, paddingHorizontal: 16 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-          <MView entering={FadeIn.duration(350)} style={bigTitle} className={`${row} mb-5 items-center justify-between gap-3`}>
+          <MView entering={FadeIn.duration(350)} style={bigTitle} className={`${row} mb-3 items-center justify-between gap-3`}>
             {back && (
               <PressScale onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={10} scaleTo={0.88}
                 accessibilityLabel="back" className="h-10 w-10 items-center justify-center rounded-full bg-white" style={{ boxShadow: '0px 1px 3px rgba(0,0,0,0.08)' }}>
@@ -59,7 +59,7 @@ export function Screen({ title, subtitle, right, children, refreshControl, fab, 
             )}
             <View className="flex-1">
               {typeof subtitle === 'string' ? <Txt weight="semibold" className="text-sm text-sand-500">{subtitle}</Txt> : subtitle}
-              <Txt weight="black" className="text-[28px] leading-[40px] text-sand-900">{title}</Txt>
+              <Txt weight="black" className="text-[26px] leading-[34px] text-sand-900">{title}</Txt>
             </View>
             {right}
           </MView>
@@ -69,12 +69,12 @@ export function Screen({ title, subtitle, right, children, refreshControl, fab, 
 
       {/* Compact bar */}
       <MView pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: insets.top + 8, paddingBottom: 10,
-        backgroundColor: 'rgba(245,245,240,0.96)', borderBottomWidth: 1, borderColor: '#E9E7DF' }, bar]}>
+        backgroundColor: 'rgba(255,255,255,0.97)', borderBottomWidth: 1, borderColor: '#EEEEF2' }, bar]}>
         <Txt weight="bold" align="center" numberOfLines={1} className="px-16 text-base text-sand-900">{title}</Txt>
       </MView>
 
       {fab && (
-        <MView entering={ZoomIn.delay(250).springify()} style={{ position: 'absolute', bottom: 18, [rtl ? 'left' : 'right']: 20 }}>
+        <MView entering={ZoomIn.delay(250).springify()} style={{ position: 'absolute', bottom: 16, [rtl ? 'left' : 'right']: 16 }}>
           <PressScale onPress={fab.onPress} feedback="medium" scaleTo={0.9} accessibilityLabel={fab.label}
             className={`${row} items-center gap-2 rounded-full bg-brand-800 px-5 py-3.5`}
             style={{ boxShadow: '0px 10px 24px rgba(0,0,0,0.25)' }}>

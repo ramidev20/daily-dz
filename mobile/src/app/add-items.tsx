@@ -21,7 +21,6 @@ import { FadeIn } from 'react-native-reanimated';
 export default function AddItemsScreen() {
   const { t, row, rtl } = useT();
   const insets = useSafeAreaInsets();
-  const market = useApp((s) => s.settings.market);
   const basket = useApp((s) => s.basket);
   const changeQty = useApp((s) => s.changeQty);
   const priceOf = usePriceOf();
@@ -33,10 +32,10 @@ export default function AddItemsScreen() {
     const s = q.trim().toLowerCase();
     return PRODUCTS.filter((p) => (cat === 'all' || p.cat === cat) && (!s || productSearchText(p).includes(s)));
   }, [q, cat]);
-  const total = totalsOf(basket, market, priceOf).cost;
+  const total = totalsOf(basket, priceOf).cost;
 
   return (
-    <View className="flex-1 bg-sand-100">
+    <View className="flex-1 bg-white">
       <ModalHeader title={t.basket.addProducts} />
       <View className="px-5">
         <Column>
@@ -56,7 +55,7 @@ export default function AddItemsScreen() {
         contentContainerStyle={{ padding: 20, paddingBottom: 120, gap: 10, width: '100%', maxWidth: 680, alignSelf: 'center' }}
         renderItem={({ item: p }) => {
           const qty = basket[p.id] ?? 0;
-          const quote = priceOf(p.id, market).quote;
+          const quote = priceOf(p.id).quote;
           return (
             <ProductRow
               product={p}

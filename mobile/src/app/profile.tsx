@@ -112,13 +112,6 @@ export default function ProfileScreen() {
           <LinkRow icon="pencil-outline" label={t.adjust.title} href="/market" value={t.profile.myPrices(Object.keys(myPrices).length)} last />
         </Card>
       </MView>
-      <MView entering={enter(2)} className="mt-3">
-        <Card className="gap-2">
-          <Txt weight="semibold" className="text-[15px] text-sand-700">{t.profile.market}</Txt>
-          <Segmented value={settings.market} onChange={(m) => setSettings({ market: m })}
-            options={[{ value: 'souk', label: t.markets.souk, icon: 'storefront-outline' }, { value: 'supermarket', label: t.markets.supermarket, icon: 'cart-outline' }]} />
-        </Card>
-      </MView>
 
       <SectionTitle title={t.profile.body} />
       <MView entering={enter(2)}>

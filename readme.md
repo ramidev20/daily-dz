@@ -1,6 +1,6 @@
 # DZ-Routine & Utility Tracker
 
-Daily routines (Quran, gym, hydration, tasks), a grocery price index (market vs. supermarket), bills, a monthly budget with expense tracking, and a macro calculator with meal-prep recipes. 9 languages, 30 currencies.
+Daily routines (Quran, gym, hydration, tasks), a grocery price index (one price per product), bills, a monthly budget with expense tracking, and a macro calculator with meal-prep recipes. 9 languages, 30 currencies.
 
 | Path | What |
 |---|---|

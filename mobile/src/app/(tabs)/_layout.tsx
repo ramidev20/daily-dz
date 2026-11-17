@@ -9,7 +9,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: '#F5F5F0' } }}
+      screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: '#FFFFFF' } }}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="nutrition" />

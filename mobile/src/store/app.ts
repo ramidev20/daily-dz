@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type {
-  Bill, BillPayment, Expense, ExpenseCat, Locale, Market, MyPrices, PriceReport, Profile, QuranState, Routine, Task,
+  Bill, BillPayment, Expense, ExpenseCat, Locale, MyPrices, PriceReport, Profile, QuranState, Routine, Task,
 } from '../data/types';
 import { deviceCurrency, deviceLocale } from '../lib/device';
 import { addMonths, dayKey, uid } from '../lib/date';
@@ -18,7 +18,6 @@ export interface Settings {
   theme: ThemeId;
   currency: string;                 // display currency code
   rateOverride: number | null;      // base per 1 display unit; null = indicative default
-  market: Market;
   dailyBudget: number;              // daily grocery budget
   monthlyBudget: number | null;     // overall monthly spending limit
   alertAt: number;                  // 0.7 / 0.8 / 0.9 of the monthly limit
@@ -57,8 +56,7 @@ interface AppState {
   addItems: (items: Record<string, number>) => void;
   clearBasket: () => void;
   addReport: (r: Omit<PriceReport, 'id' | 'at'>) => void;
-  setMyPrice: (productId: string, market: Market, dzd: number | null) => void;
-  clearMyPrices: (productId: string) => void;
+  setMyPrice: (productId: string, dzd: number | null) => void;
   addQuranPages: (pages: number) => void;
   setQuran: (q: Partial<QuranState>) => void;
   saveBill: (b: Omit<Bill, 'id'> & { id?: string }) => void;
@@ -76,7 +74,7 @@ const QURAN_ROUTINE: Routine = { id: 'r-quran', kind: 'quran', time: '06:00', da
 
 const initial = () => ({
   settings: {
-    locale: deviceLocale(), theme: DEFAULT_THEME, currency: deviceCurrency(), rateOverride: null, market: 'souk',
+    locale: deviceLocale(), theme: DEFAULT_THEME, currency: deviceCurrency(), rateOverride: null,
     dailyBudget: 1500, monthlyBudget: null, alertAt: 0.8, hotClimate: false, waterOverrideMl: null, onboarded: false,
   } as Settings,
   profile: { name: '', sex: 'm', age: 27, heightCm: 176, weightKg: 75, activity: 'moderate', goal: 'maintain' } as Profile,
@@ -153,18 +151,10 @@ export const useApp = create<AppState>()(
       clearBasket: () => set({ basket: {} }),
       addReport: (r) => set((st) => ({ reports: [{ ...r, id: uid(), at: Date.now() }, ...st.reports].slice(0, 200) })),
 
-      setMyPrice: (productId, market, dzd) =>
-        set((st) => {
-          const cur = { ...(st.myPrices[productId] ?? {}) };
-          if (dzd && dzd > 0) cur[market] = round(dzd, 2);
-          else delete cur[market];
-          const { [productId]: _, ...rest } = st.myPrices;
-          return { myPrices: Object.keys(cur).length ? { ...rest, [productId]: cur } : rest };
-        }),
-      clearMyPrices: (productId) =>
+      setMyPrice: (productId, dzd) =>
         set((st) => {
           const { [productId]: _, ...rest } = st.myPrices;
-          return { myPrices: rest };
+          return { myPrices: dzd && dzd > 0 ? { ...rest, [productId]: round(dzd, 2) } : rest };
         }),
 
       addQuranPages: (pages) =>
@@ -239,7 +229,7 @@ export const useApp = create<AppState>()(
     }),
     {
       name: 'dz-routine',
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s): Persisted => ({
         settings: s.settings, profile: s.profile, routines: s.routines, done: s.done, water: s.water, tasks: s.tasks,
@@ -255,6 +245,19 @@ export const useApp = create<AppState>()(
           // v3: wilaya removed; existing users were in Algerian dinars and French/Arabic.
           const { wilaya: _w, ...rest } = s.settings as Settings & { wilaya?: number };
           s.settings = { ...rest, currency: rest.currency ?? 'DZD' } as Settings;
+        }
+        if (version < 4) {
+          // v4: one price per product. Keep the user's market price (else supermarket), drop the market setting.
+          const old = (s.myPrices ?? {}) as unknown as Record<string, number | { souk?: number; supermarket?: number }>;
+          s.myPrices = Object.fromEntries(Object.entries(old).flatMap(([id, v]) => {
+            const n = typeof v === 'number' ? v : v?.souk ?? v?.supermarket;
+            return n ? [[id, n]] : [];
+          }));
+          if (s.settings) {
+            const { market: _m, ...rest } = s.settings as Settings & { market?: string };
+            s.settings = rest as Settings;
+          }
+          if (s.reports) s.reports = s.reports.map(({ market: _m, ...r }: PriceReport & { market?: string }) => r);
         }
         return s as Persisted;
       },

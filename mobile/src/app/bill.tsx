@@ -50,7 +50,7 @@ export default function BillEditor() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-sand-100">
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-white">
       <ModalHeader title={existing ? t.bills.edit : t.bills.add} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Column>
@@ -62,7 +62,7 @@ export default function BillEditor() {
               return (
                 <MView key={k} entering={ZoomIn.delay(i * 30).springify()} style={{ width: '23%' }}>
                   <PressScale onPress={() => pickKind(k)} feedback="select" scaleTo={0.92}
-                    className={`items-center gap-1.5 rounded-2xl border-2 bg-white py-3 ${active ? 'border-brand-600' : 'border-transparent'}`}>
+                    className={`items-center gap-1.5 rounded-2xl border-2 py-3 ${active ? 'border-brand-600 bg-brand-50' : 'border-sand-200 bg-white'}`}>
                     <IconBubble icon={meta.icon} bg={meta.bg} color={meta.color} size={40} />
                     <Txt weight={active ? 'bold' : 'medium'} align="center" numberOfLines={1} className="px-1 text-[11px] text-sand-700">{t.bills.kinds[k]}</Txt>
                   </PressScale>
@@ -83,7 +83,7 @@ export default function BillEditor() {
           <Field value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" icon="cash" />
 
           <Txt weight="bold" className="mb-2 mt-6 text-sm text-sand-700">{t.bills.due}</Txt>
-          <View className="items-center gap-3 rounded-3xl bg-white p-4" style={{ boxShadow: '0px 1px 3px rgba(0,0,0,0.06)' }}>
+          <View className="items-center gap-3 rounded-3xl bg-white p-4" style={{ boxShadow: '0px 1px 3px rgba(17,24,39,0.06), 0px 8px 24px rgba(17,24,39,0.08)' }}>
             <MView key={due} entering={FadeIn.duration(160)}>
               <Txt weight="black" align="center" className="text-xl text-sand-900">{dueLabel}</Txt>
             </MView>

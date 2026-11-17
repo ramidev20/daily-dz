@@ -4,93 +4,76 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { FadeInDown } from 'react-native-reanimated';
 import { CAT_COLORS, PRODUCT_BY_ID } from '../data/catalog';
 import { marketQuote, usePrices } from '../data/prices';
-import type { Market } from '../data/types';
 import { useT } from '../i18n';
 import { unitLabel } from '../lib/format';
 import { parseAmount, useMoney } from '../lib/money';
 import { useApp, useToast } from '../store/app';
-import { Badge, Button, Card, Field, Icon, IconBubble } from '../ui/kit';
+import { Badge, Button, Card, Field, IconBubble } from '../ui/kit';
 import { enter, haptic, MView } from '../ui/motion';
 import { Column, ModalHeader } from '../ui/Screen';
 import { Txt } from '../ui/Txt';
 
-const MARKETS: Market[] = ['souk', 'supermarket'];
-
-/** Set your own price per market; it overrides market data everywhere in the app. */
+/** Set your own price for a product; it overrides the reference price everywhere in the app. */
 export default function AdjustPrice() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const product = PRODUCT_BY_ID[id ?? ''];
   const { t, row, name } = useT();
+  const money = useMoney();
   const live = usePrices((s) => s.live);
   const mine = useApp((s) => (id ? s.myPrices[id] : undefined));
   const setMyPrice = useApp((s) => s.setMyPrice);
-  const clearMyPrices = useApp((s) => s.clearMyPrices);
   const toast = useToast((s) => s.show);
-  const money = useMoney();
-  const [values, setValues] = useState<Record<Market, string>>({
-    souk: money.toInput(mine?.souk),
-    supermarket: money.toInput(mine?.supermarket),
-  });
+  const [value, setValue] = useState(money.toInput(mine));
 
-  if (!product) return <View className="flex-1 bg-sand-100"><ModalHeader title={t.adjust.title} /></View>;
+  if (!product) return <View className="flex-1 bg-white"><ModalHeader title={t.adjust.title} /></View>;
   const [bg, fg] = CAT_COLORS[product.cat];
   const unit = unitLabel(product.unit, t);
+  const ref = marketQuote(product, live);
+  const edited = parseAmount(value) > 0;
 
   const save = () => {
-    for (const m of MARKETS) { const v = parseAmount(values[m]); setMyPrice(product.id, m, v > 0 ? money.toBase(v) : null); }
+    const v = parseAmount(value);
+    setMyPrice(product.id, v > 0 ? money.toBase(v) : null);
     haptic('success');
     toast(t.adjust.saved);
     router.back();
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-sand-100">
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-white">
       <ModalHeader title={t.adjust.title} />
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 4 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4 }} keyboardShouldPersistTaps="handled">
         <Column>
           <MView entering={FadeInDown.springify()} className={`${row} items-center gap-3`}>
             <IconBubble icon={product.icon} bg={bg} color={fg} size={52} />
             <View className="flex-1">
               <Txt weight="black" className="text-xl text-sand-900">{name(product)}</Txt>
-              <Txt className="text-sm text-sand-500">{t.adjust.subtitle}</Txt>
+              <Txt className="text-sm text-sand-600">{t.adjust.subtitle}</Txt>
             </View>
           </MView>
 
-          {MARKETS.map((m, i) => {
-            const market = marketQuote(product, m, live);
-            const edited = parseAmount(values[m]) > 0;
-            return (
-              <MView key={m} entering={enter(i + 1)} className="mt-4">
-                <Card className="gap-3">
-                  <View className={`${row} items-center justify-between`}>
-                    <View className={`${row} items-center gap-2`}>
-                      <Icon name={m === 'souk' ? 'storefront-outline' : 'cart-outline'} size={20} color="#57534A" />
-                      <Txt weight="bold" className="text-base text-sand-900">{t.markets[m]}</Txt>
-                    </View>
-                    {edited && <Badge label={t.prices.mine} tone="brand" icon="pencil" />}
-                  </View>
-                  <View className={`${row} items-center justify-between`}>
-                    <Txt className="text-sm text-sand-500">{t.adjust.market}</Txt>
-                    <Txt weight="semibold" className={`text-sm ${edited ? 'text-sand-400 line-through' : 'text-sand-800'}`}>
-                      {market ? `${money.fmt(market.dzd)} / ${unit}` : t.product.notSold}
-                    </Txt>
-                  </View>
-                  <View>
-                    <Txt weight="bold" className="mb-1.5 text-sm text-sand-700">
-                      {t.adjust.mine} ({money.symbol} {t.adjust.perUnit(unit)})
-                    </Txt>
-                    <Field value={values[m]} onChangeText={(v) => setValues((s) => ({ ...s, [m]: v }))} keyboardType="decimal-pad"
-                      placeholder={market ? money.toInput(market.dzd) : '0'} icon="pencil-outline" />
-                  </View>
-                </Card>
-              </MView>
-            );
-          })}
+          <MView entering={enter(1)} className="mt-4">
+            <Card className="gap-3">
+              <View className={`${row} items-center justify-between`}>
+                <Txt className="text-sm text-sand-600">{t.adjust.market}</Txt>
+                <Txt weight="bold" className={`text-base ${edited ? 'text-sand-400 line-through' : 'text-sand-900'}`}>
+                  {money.fmt(ref.dzd)} / {unit}
+                </Txt>
+              </View>
+              <View className="h-px bg-sand-200" />
+              <View className={`${row} items-center justify-between`}>
+                <Txt weight="bold" className="text-sm text-sand-800">{t.adjust.mine}</Txt>
+                {edited && <Badge label={t.prices.mine} tone="brand" icon="pencil" />}
+              </View>
+              <Field value={value} onChangeText={setValue} keyboardType="decimal-pad" autoFocus
+                placeholder={money.toInput(ref.dzd)} icon="pencil-outline" suffix={`${money.symbol} ${t.adjust.perUnit(unit)}`} />
+            </Card>
+          </MView>
 
-          <Button className="mt-6" label={t.common.save} icon="check" onPress={save} />
-          {mine && (
+          <Button className="mt-5" label={t.common.save} icon="check" onPress={save} />
+          {mine !== undefined && (
             <Button className="mt-3" variant="ghost" icon="restore" label={t.adjust.reset}
-              onPress={() => { clearMyPrices(product.id); haptic('medium'); toast(t.adjust.saved); router.back(); }} />
+              onPress={() => { setMyPrice(product.id, null); haptic('medium'); toast(t.adjust.saved); router.back(); }} />
           )}
         </Column>
       </ScrollView>

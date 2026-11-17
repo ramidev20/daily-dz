@@ -18,7 +18,6 @@ import { Badge, Chip, EmptyState, Field, Icon, SHADOW } from '../ui/kit';
 import { enter, haptic, MView, PressScale } from '../ui/motion';
 import { ProductRow } from '../ui/ProductRow';
 import { Screen } from '../ui/Screen';
-import { Segmented } from '../ui/Segmented';
 import { ProfileButton } from '../ui/ProfileButton';
 import { SourceBadge } from '../ui/SourceBadge';
 import { Txt } from '../ui/Txt';
@@ -28,7 +27,6 @@ export function PricesView({ switcher }: { switcher: ReactNode }) {
   const { t, row, rtl } = useT();
   const status = usePrices((s) => s.status);
   const c = useTheme();
-  const market = useApp((s) => s.settings.market);
   const money = useMoney();
   const loadPrices = usePrices((s) => s.load);
   const [refreshing, setRefreshing] = useState(false);
@@ -47,14 +45,14 @@ export function PricesView({ switcher }: { switcher: ReactNode }) {
   // Reference-basket index: today's cost + 30-day series from demo history
   const index = useMemo(() => {
     const series: PricePoint[] = [];
-    const histories = Object.entries(REFERENCE_BASKET).map(([id, qty]) => [demoHistory(PRODUCT_BY_ID[id]!, market, 30), qty] as const);
+    const histories = Object.entries(REFERENCE_BASKET).map(([id, qty]) => [demoHistory(PRODUCT_BY_ID[id]!, 30), qty] as const);
     for (let i = 0; i < 30; i++) {
       let sum = 0;
       for (const [h, qty] of histories) sum += (h[i]?.dzd ?? 0) * qty;
       series.push({ day: histories[0]![0][i]?.day ?? String(i), dzd: Math.round(sum) });
     }
-    return { now: totalsOf(REFERENCE_BASKET, market, priceOf).cost, series, change: changePct(series, 29) };
-  }, [market, priceOf]);
+    return { now: totalsOf(REFERENCE_BASKET, priceOf).cost, series, change: changePct(series, 29) };
+  }, [priceOf]);
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -97,17 +95,12 @@ export function PricesView({ switcher }: { switcher: ReactNode }) {
         </LinearGradient>
       </MView>
 
-      <MView entering={enter(1)} className="mt-4">
-        <Segmented value={market} onChange={(m) => setSettings({ market: m })}
-          options={[{ value: 'souk', label: t.markets.souk, icon: 'storefront-outline' }, { value: 'supermarket', label: t.markets.supermarket, icon: 'cart-outline' }]} />
-      </MView>
-
       <MView entering={enter(2)} className="mt-4">
         <Field value={q} onChangeText={setQ} placeholder={t.prices.searchPh} icon="magnify" autoCorrect={false} />
       </MView>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5 mt-3"
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 8, flexDirection: rtl ? 'row-reverse' : 'row' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 mt-3"
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 8, flexDirection: rtl ? 'row-reverse' : 'row' }}>
         {CATEGORIES.map((c) => (
           <Chip key={c.id} label={t.categories[c.id]} icon={c.icon} active={cat === c.id} onPress={() => setCat(c.id)} />
         ))}
@@ -121,8 +114,8 @@ export function PricesView({ switcher }: { switcher: ReactNode }) {
       <View className="mt-3 gap-2.5">
         {list.length === 0 && <EmptyState icon="magnify-close" title={t.prices.empty} />}
         {list.map((p, i) => {
-          const { quote, fallback } = priceOf(p.id, market);
-          const hist = demoHistory(p, market, 30);
+          const { quote } = priceOf(p.id);
+          const hist = demoHistory(p, 30);
           const ch = changePct(hist, 7);
           const color = ch > 0.5 ? SEMANTIC.up : ch < -0.5 ? SEMANTIC.down : SEMANTIC.flat;
           return (
@@ -134,7 +127,6 @@ export function PricesView({ switcher }: { switcher: ReactNode }) {
                 sub={`${t.categories[p.cat]} · /${unitLabel(p.unit, t)}`}
                 badges={
                   quote?.basis === 'manual' ? <Badge label={t.prices.mine} tone="brand" icon="pencil" />
-                  : fallback ? <Badge label={`≈ ${t.prices.otherMarket}`} tone="amber" />
                   : quote?.stale ? <Badge label={t.prices.stale} tone="amber" />
                   : quote?.basis === 'override' ? <Badge label={t.prices.override} tone="blue" />
                   : quote?.basis === 'national' ? <Badge label={t.prices.national} tone="gray" /> : undefined
